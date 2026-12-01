@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # FedAnalytics — full research project
 
 ## One-click start
@@ -12,3 +13,7 @@ Requirements: Python 3.11 recommended, internet on first run, several GB free di
 Contents include your original `frontend/index.html`, Flask API, MobileNetV2 model, dataset loader and partitioning, Flower simulation/FedAvg, DP noise calibration, official dataset setup script, `run.bat`/`run.sh`, tests, and API/implementation docs.
 
 Research cautions: no synthetic accuracy values are generated. The DP accountant sampling assumptions must be aligned with the optimizer before formal epsilon claims. The simulation is not client-level DP or secure aggregation. Communication values are model-array payload estimates. See `docs/IMPLEMENTATION.md`.
+=======
+# FedAnalytics_Project
+
+>>>>>>> origin/main
