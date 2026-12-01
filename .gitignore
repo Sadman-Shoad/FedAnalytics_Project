@@ -1,0 +1,28 @@
+.venv/
+__pycache__/
+.pytest_cache/
+data/raw/**
+!data/raw/.gitkeep
+data/processed/**
+!data/processed/.gitkeep
+results/runs/**
+!results/runs/.gitkeep
+results/plots/**
+!results/plots/.gitkeep
+models/**
+!models/.gitkeep
+logs/**
+!logs/.gitkeep
+*.pyc
+
+# IDE files
+.idea/
+.venv_old/
+
+# Secrets and credentials
+.env
+.env.*
+!.env.example
+
+# Ignore accidental nested repository
+/FedAnalytics_Project/

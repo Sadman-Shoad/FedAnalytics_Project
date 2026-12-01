@@ -1,0 +1,13 @@
+# Tested target: CPython 3.11, Windows 10/11 or Ubuntu 22.04+
+Flask==3.0.3
+waitress==3.0.2
+numpy==1.26.4
+pandas==2.2.3
+Pillow==10.4.0
+scikit-learn==1.5.2
+matplotlib==3.9.2
+tensorflow-cpu==2.15.1
+tensorflow-privacy==0.9.0
+flwr[simulation]==1.13.1
+ray==2.10.0
+pytest==8.3.3

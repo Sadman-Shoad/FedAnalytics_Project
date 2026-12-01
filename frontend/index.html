@@ -1,0 +1,2486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FedAnalytics · Federated Learning Platform</title>
+<style>
+/* ============================================================
+   1. RESET
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; padding: 0; }
+html, body { height: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; background: none; border: none; }
+button { cursor: pointer; }
+ul, ol { list-style: none; }
+table { border-collapse: collapse; width: 100%; }
+svg { display: block; }
+a { color: inherit; text-decoration: none; }
+
+/* ============================================================
+   2. DESIGN TOKENS
+   ============================================================ */
+:root {
+  --bg: #0D1117;
+  --surface: #161B22;
+  --surface-2: #1C2128;
+  --surface-3: #21262D;
+  --border: #30363D;
+  --border-muted: #21262D;
+  --border-focus: #2F81F7;
+  --fg: #E6EDF3;
+  --fg-muted: #8B949E;
+  --fg-subtle: #6E7681;
+  --fg-inverse: #0D1117;
+  --accent: #2F81F7;
+  --accent-hover: #4C8FF8;
+  --accent-subtle: rgba(47,129,247,0.12);
+  --success: #3FB950;
+  --success-subtle: rgba(63,185,80,0.12);
+  --warning: #D29922;
+  --warning-subtle: rgba(210,153,34,0.12);
+  --danger: #F85149;
+  --danger-subtle: rgba(248,81,73,0.12);
+  --purple: #A371F7;
+  --purple-subtle: rgba(163,113,247,0.12);
+  --r-xs: 4px; --r-sm: 6px; --r-md: 8px; --r-lg: 12px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", "Menlo", "Consolas", monospace;
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --sidebar-w: 232px;
+  --topbar-h: 56px;
+}
+
+/* ============================================================
+   3. BASE
+   ============================================================ */
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+.mono { font-family: var(--font-mono); font-feature-settings: "tnum","zero"; }
+.tnum { font-variant-numeric: tabular-nums; }
+
+/* ============================================================
+   4. LAYOUT
+   ============================================================ */
+.app { display: grid; grid-template-columns: var(--sidebar-w) 1fr; min-height: 100vh; }
+.shell { display: grid; grid-template-rows: var(--topbar-h) 1fr; min-width: 0; }
+main.content { padding: 24px 32px 64px; overflow-y: auto; max-width: 1440px; width: 100%; }
+
+/* ============================================================
+   5. SIDEBAR
+   ============================================================ */
+.sidebar { background: var(--bg); border-right: 1px solid var(--border-muted); display: grid; grid-template-rows: auto 1fr auto; height: 100vh; position: sticky; top: 0; }
+.ws-switcher { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border-muted); cursor: pointer; transition: background 120ms var(--ease); }
+.ws-switcher:hover { background: var(--surface); }
+.ws-mark { width: 26px; height: 26px; border-radius: var(--r-sm); background: linear-gradient(135deg, var(--accent) 0%, #5C4EE5 100%); display: grid; place-items: center; color: white; font-size: 12px; font-weight: 700; letter-spacing: -0.3px; flex-shrink: 0; }
+.ws-info { flex: 1; min-width: 0; }
+.ws-name { font-size: 13px; font-weight: 600; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ws-meta { font-size: 11px; color: var(--fg-subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ws-chevron { color: var(--fg-subtle); flex-shrink: 0; }
+.nav { padding: 12px 8px; overflow-y: auto; }
+.nav-section { padding: 12px 8px 4px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--fg-subtle); user-select: none; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: var(--r-sm); color: var(--fg-muted); font-size: 13px; font-weight: 500; cursor: pointer; user-select: none; transition: background 120ms var(--ease), color 120ms var(--ease); position: relative; }
+.nav-item:hover { background: var(--surface); color: var(--fg); }
+.nav-item.active { background: var(--surface-2); color: var(--fg); }
+.nav-item.active::before { content: ""; position: absolute; left: -8px; top: 50%; transform: translateY(-50%); width: 2px; height: 14px; border-radius: 1px; background: var(--accent); }
+.nav-icon { width: 16px; height: 16px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
+.nav-count { margin-left: auto; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 10px; background: var(--surface-3); color: var(--fg-muted); font-variant-numeric: tabular-nums; }
+.sidebar-footer { padding: 12px; border-top: 1px solid var(--border-muted); }
+.env-badge { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--r-sm); background: var(--surface); font-size: 11px; color: var(--fg-muted); }
+.env-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 3px rgba(63,185,80,0.15); flex-shrink: 0; }
+
+/* ============================================================
+   6. TOPBAR
+   ============================================================ */
+.topbar { display: flex; align-items: center; justify-content: space-between; padding: 0 24px; border-bottom: 1px solid var(--border-muted); background: var(--bg); position: sticky; top: 0; z-index: 40; }
+.crumbs { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--fg-muted); }
+.crumbs .sep { color: var(--fg-subtle); user-select: none; }
+.crumbs .current { color: var(--fg); font-weight: 500; }
+.topbar-actions { display: flex; align-items: center; gap: 8px; }
+.icon-btn { width: 30px; height: 30px; border-radius: var(--r-sm); display: grid; place-items: center; color: var(--fg-muted); transition: background 120ms var(--ease), color 120ms var(--ease); }
+.icon-btn:hover { background: var(--surface); color: var(--fg); }
+.icon-btn svg { width: 15px; height: 15px; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, #5C4EE5, var(--accent)); display: grid; place-items: center; font-size: 11px; font-weight: 600; color: white; margin-left: 8px; cursor: pointer; }
+
+/* ============================================================
+   7. VIEWS
+   ============================================================ */
+.view { display: none; }
+.view.active { display: block; animation: fadeIn 180ms var(--ease); }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.page-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; gap: 16px; }
+.page-head h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 2px; }
+.page-head .sub { font-size: 13px; color: var(--fg-muted); }
+.page-head .actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+
+/* ============================================================
+   8. COMPONENTS
+   ============================================================ */
+.card { background: var(--surface); border: 1px solid var(--border-muted); border-radius: var(--r-md); }
+.card-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border-muted); }
+.card-title { font-size: 13px; font-weight: 600; color: var(--fg); }
+.card-sub { font-size: 12px; color: var(--fg-muted); font-weight: 400; margin-top: 2px; }
+.card-body { padding: 16px; }
+.card-body.flush { padding: 0; }
+.btn { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: var(--r-sm); font-size: 12px; font-weight: 500; border: 1px solid var(--border); background: var(--surface-2); color: var(--fg); transition: background 120ms var(--ease), border-color 120ms var(--ease); white-space: nowrap; }
+.btn:hover { background: var(--surface-3); border-color: #3E454E; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn svg { width: 13px; height: 13px; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: white; }
+.btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn-ghost { background: transparent; border-color: transparent; color: var(--fg-muted); }
+.btn-ghost:hover { background: var(--surface-2); color: var(--fg); }
+.btn-sm { height: 26px; padding: 0 10px; font-size: 11px; }
+.badge { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 8px; border-radius: 10px; font-size: 11px; font-weight: 500; background: var(--surface-3); color: var(--fg-muted); border: 1px solid var(--border-muted); white-space: nowrap; }
+.badge .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.badge-accent { background: var(--accent-subtle); color: var(--accent); border-color: rgba(47,129,247,0.25); }
+.badge-success { background: var(--success-subtle); color: var(--success); border-color: rgba(63,185,80,0.25); }
+.badge-warning { background: var(--warning-subtle); color: var(--warning); border-color: rgba(210,153,34,0.25); }
+.badge-danger { background: var(--danger-subtle); color: var(--danger); border-color: rgba(248,81,73,0.25); }
+.badge-purple { background: var(--purple-subtle); color: var(--purple); border-color: rgba(163,113,247,0.25); }
+.metric { background: var(--surface); border: 1px solid var(--border-muted); border-radius: var(--r-md); padding: 14px 16px; }
+.metric-label { font-size: 11px; color: var(--fg-muted); font-weight: 500; letter-spacing: 0.01em; text-transform: uppercase; margin-bottom: 6px; display: flex; align-items: center; gap: 4px; }
+.metric-value { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; color: var(--fg); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.metric-value .unit { font-size: 13px; font-weight: 500; color: var(--fg-muted); margin-left: 3px; }
+.metric-foot { font-size: 11px; color: var(--fg-muted); margin-top: 6px; display: flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+.metric-foot .up { color: var(--success); }
+.metric-foot .down { color: var(--danger); }
+.grid { display: grid; gap: 12px; }
+.g-2 { grid-template-columns: repeat(2, 1fr); }
+.g-3 { grid-template-columns: repeat(3, 1fr); }
+.g-4 { grid-template-columns: repeat(4, 1fr); }
+.table-wrap { overflow-x: auto; }
+table.data { font-size: 12.5px; }
+table.data th { text-align: left; font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; color: var(--fg-subtle); padding: 8px 16px; border-bottom: 1px solid var(--border-muted); white-space: nowrap; background: var(--surface); position: sticky; top: 0; }
+table.data td { padding: 10px 16px; border-bottom: 1px solid var(--border-muted); color: var(--fg-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.data tr:last-child td { border-bottom: none; }
+table.data tr:hover td { background: rgba(255,255,255,0.015); }
+table.data td.strong { color: var(--fg); font-weight: 500; }
+table.data .num { text-align: right; }
+table.data .right { text-align: right; }
+.field { display: flex; align-items: center; gap: 8px; padding: 0 10px; height: 30px; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface-2); font-size: 12px; }
+.field label { color: var(--fg-subtle); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; font-weight: 500; }
+.field select, .field input { color: var(--fg); font-size: 12px; font-weight: 500; cursor: pointer; outline: none; font-variant-numeric: tabular-nums; }
+.field select option { background: var(--surface-2); color: var(--fg); }
+input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; background: var(--surface-3); border-radius: 2px; outline: none; cursor: pointer; }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--fg); border: 2px solid var(--bg); cursor: pointer; transition: transform 120ms var(--ease); }
+input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--fg); border: 2px solid var(--bg); cursor: pointer; }
+.chart-box { position: relative; width: 100%; }
+.chart-box.h-200 { height: 200px; }
+.chart-box.h-240 { height: 240px; }
+.chart-box.h-300 { height: 300px; }
+.chart-box.h-360 { height: 360px; }
+.progress { height: 4px; background: var(--surface-3); border-radius: 2px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 300ms var(--ease); }
+.divider { height: 1px; background: var(--border-muted); margin: 16px 0; }
+.empty { text-align: center; padding: 48px 24px; color: var(--fg-muted); }
+
+/* ============================================================
+   9. COMMAND CENTER
+   ============================================================ */
+.kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+.dash-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 16px; }
+.metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.chart-run-select { min-width: 190px; height: 30px; padding: 0 30px 0 10px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface-2); color: var(--fg); font-size: 12px; }
+.chart-run-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chart-note { padding: 0 16px 12px; color: var(--fg-subtle); font-size: 11px; }
+.metric-value .unit { font-size: 13px; color: var(--fg-muted); font-weight: 500; margin-left: 3px; }
+.activity-list { padding: 4px 0; }
+.activity-item { display: flex; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--border-muted); font-size: 12.5px; }
+.activity-item:last-child { border-bottom: none; }
+.activity-dot { width: 6px; height: 6px; border-radius: 50%; margin-top: 7px; flex-shrink: 0; }
+.activity-dot.ok { background: var(--success); }
+.activity-dot.info { background: var(--accent); }
+.activity-dot.warn { background: var(--warning); }
+.activity-body { flex: 1; min-width: 0; }
+.activity-text { color: var(--fg); line-height: 1.4; }
+.activity-text strong { font-weight: 500; }
+.activity-meta { font-size: 11px; color: var(--fg-subtle); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+/* ============================================================
+   10. TOPOLOGY
+   ============================================================ */
+.topology-wrap { position: relative; width: 100%; height: 480px; background: radial-gradient(circle at center, rgba(47,129,247,0.04) 0%, transparent 55%), var(--bg); border: 1px solid var(--border-muted); border-radius: var(--r-md); overflow: hidden; }
+.topology-wrap::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px); background-size: 40px 40px; pointer-events: none; }
+#topology-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.topo-node { cursor: pointer; transition: opacity 200ms var(--ease); }
+.topo-client-rect { fill: var(--surface); stroke: var(--border); stroke-width: 1; transition: fill 200ms var(--ease), stroke 200ms var(--ease); }
+.topo-client.active .topo-client-rect { stroke: var(--accent); fill: var(--surface-2); }
+.topo-client.complete .topo-client-rect { stroke: rgba(63,185,80,0.5); }
+.topo-client-label { font-family: var(--font-sans); font-size: 11px; font-weight: 500; fill: var(--fg-muted); pointer-events: none; user-select: none; }
+.topo-client.active .topo-client-label { fill: var(--fg); }
+.topo-client-meta { font-family: var(--font-mono); font-size: 9px; fill: var(--fg-subtle); pointer-events: none; user-select: none; }
+.topo-server-rect { fill: var(--surface-2); stroke: var(--accent); stroke-width: 1.5; transition: filter 200ms var(--ease); }
+.topo-server.active .topo-server-rect { filter: drop-shadow(0 0 12px rgba(47,129,247,0.45)); }
+.topo-server-label { font-family: var(--font-sans); font-size: 12px; font-weight: 600; fill: var(--fg); pointer-events: none; user-select: none; text-anchor: middle; }
+.topo-server-meta { font-family: var(--font-mono); font-size: 10px; fill: var(--fg-subtle); text-anchor: middle; pointer-events: none; user-select: none; }
+.topo-path { fill: none; stroke: var(--border-muted); stroke-width: 1; }
+.topo-path.active { stroke: rgba(47,129,247,0.5); stroke-width: 1.5; }
+.topo-path.complete { stroke: rgba(63,185,80,0.35); }
+.packet { fill: var(--accent); pointer-events: none; }
+.packet.return { fill: var(--success); }
+
+/* ============================================================
+   11. TRAINING VIEW
+   ============================================================ */
+.train-toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border-muted); border-radius: var(--r-md); margin-bottom: 12px; }
+.train-toolbar .spacer { flex: 1; }
+.train-layout { display: grid; grid-template-columns: 280px 1fr 300px; gap: 12px; }
+.side-panel { display: flex; flex-direction: column; gap: 12px; }
+.metric-row { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--border-muted); font-size: 12.5px; }
+.metric-row:last-child { border-bottom: none; }
+.metric-row .k { color: var(--fg-muted); }
+.metric-row .v { color: var(--fg); font-weight: 500; font-variant-numeric: tabular-nums; }
+.event-log { height: 340px; overflow-y: auto; padding: 4px 0; font-family: var(--font-mono); font-size: 11px; line-height: 1.7; }
+.event-row { display: grid; grid-template-columns: 52px 20px 1fr; gap: 8px; padding: 2px 12px; color: var(--fg-muted); animation: eventIn 200ms var(--ease); }
+@keyframes eventIn { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: translateY(0); } }
+.event-row .t { color: var(--fg-subtle); }
+.event-row .lvl { text-align: center; }
+.event-row .lvl.info { color: var(--accent); }
+.event-row .lvl.ok { color: var(--success); }
+.event-row .lvl.warn { color: var(--warning); }
+.event-row .msg { color: var(--fg-muted); }
+.event-row .msg strong { color: var(--fg); font-weight: 500; }
+
+/* ============================================================
+   12. PRIVACY VIEW
+   ============================================================ */
+.privacy-layout { display: grid; grid-template-columns: 1fr 340px; gap: 12px; }
+.epsilon-display { display: flex; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; }
+.epsilon-value { font-size: 34px; font-weight: 600; letter-spacing: -0.03em; color: var(--fg); line-height: 1; }
+.epsilon-label { font-size: 12px; color: var(--fg-muted); font-weight: 500; }
+.compliance-list { display: flex; flex-direction: column; gap: 8px; }
+.compliance-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r-sm); border: 1px solid var(--border-muted); background: var(--surface-2); font-size: 12px; }
+.compliance-item .check { width: 16px; height: 16px; border-radius: 50%; background: var(--success-subtle); color: var(--success); display: grid; place-items: center; flex-shrink: 0; }
+.compliance-item .check svg { width: 10px; height: 10px; stroke-width: 3; }
+.compliance-item .label { flex: 1; color: var(--fg); }
+.compliance-item .meta { color: var(--fg-subtle); font-size: 11px; }
+
+/* ============================================================
+   13. VALUE MODEL VIEW
+   ============================================================ */
+.bm-nav { display: flex; gap: 2px; padding: 3px; background: var(--surface); border: 1px solid var(--border-muted); border-radius: var(--r-md); margin-bottom: 16px; width: fit-content; overflow-x: auto; max-width: 100%; }
+.bm-nav-item { height: 26px; padding: 0 12px; border-radius: var(--r-sm); font-size: 12px; font-weight: 500; color: var(--fg-muted); transition: background 120ms var(--ease), color 120ms var(--ease); white-space: nowrap; }
+.bm-nav-item:hover { color: var(--fg); }
+.bm-nav-item.active { background: var(--surface-3); color: var(--fg); }
+.bm-panel { display: none; }
+.bm-panel.active { display: block; animation: fadeIn 180ms var(--ease); }
+.mb-12 { margin-bottom: 12px; }
+.taxo-table .c { text-align: center; }
+.taxo-table .row-primary { background: rgba(47,129,247,0.03); }
+.taxo-table .row-primary td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
+.score { display: inline-block; width: 40px; height: 6px; border-radius: 3px; background: var(--surface-3); position: relative; overflow: hidden; }
+.score::after { content: ""; position: absolute; inset: 0; width: 0%; background: var(--accent); border-radius: 3px; }
+.score.s-1::after { width: 20%; background: var(--danger); }
+.score.s-2::after { width: 40%; background: var(--warning); }
+.score.s-3::after { width: 60%; background: var(--accent); }
+.score.s-4::after { width: 80%; background: var(--accent); }
+.score.s-5::after { width: 100%; background: var(--success); }
+.footnote { font-size: 12px; color: var(--fg-muted); line-height: 1.6; }
+.footnote strong { color: var(--fg); font-weight: 600; }
+.bb-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.bb { padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--border-muted); border-radius: var(--r-sm); }
+.bb-key { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--fg-subtle); font-weight: 600; margin-bottom: 4px; }
+.bb-val { font-size: 12px; color: var(--fg); line-height: 1.5; }
+.value-network-wrap { padding: 24px; background: var(--bg); border-radius: var(--r-md); }
+#value-network { width: 100%; height: auto; max-height: 520px; }
+.vn-label { font-family: var(--font-sans); font-size: 10px; fill: var(--fg-subtle); font-weight: 500; }
+.vn-node-title { font-family: var(--font-sans); font-size: 12px; font-weight: 600; fill: var(--fg); }
+.vn-node-meta { font-family: var(--font-mono); font-size: 9px; fill: var(--fg-subtle); }
+.vn-node-sub { font-family: var(--font-sans); font-size: 10px; fill: var(--fg-muted); }
+.vn-role-label { font-family: var(--font-sans); font-size: 10px; font-weight: 600; fill: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.legend-inline { display: flex; gap: 16px; font-size: 11px; color: var(--fg-muted); }
+.legend-inline span { display: inline-flex; align-items: center; gap: 6px; }
+.legend-inline i { display: inline-block; width: 10px; height: 2px; border-radius: 1px; }
+.phase-flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 16px; align-items: stretch; }
+.phase-card { background: var(--surface-2); border: 1px solid var(--border-muted); border-radius: var(--r-md); padding: 16px; display: flex; flex-direction: column; }
+.phase-head { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border-muted); margin-bottom: 12px; }
+.phase-num { width: 32px; height: 32px; border-radius: var(--r-sm); background: var(--surface-3); display: grid; place-items: center; font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--accent); flex-shrink: 0; }
+.phase-title { font-size: 13px; font-weight: 600; color: var(--fg); line-height: 1.2; }
+.phase-sub { font-size: 11px; color: var(--fg-muted); margin-top: 2px; }
+.phase-body { display: flex; flex-direction: column; gap: 12px; flex: 1; }
+.prereq { display: flex; gap: 10px; }
+.prereq-key { flex-shrink: 0; padding-top: 1px; }
+.prereq-val { font-size: 12px; color: var(--fg-muted); line-height: 1.55; }
+.prereq-val strong { color: var(--fg); font-weight: 600; }
+.prereq-val em { color: var(--fg); font-style: normal; font-weight: 500; }
+.phase-arrow { display: flex; align-items: center; justify-content: center; color: var(--fg-subtle); }
+@media (max-width: 1180px) { .phase-flow { grid-template-columns: 1fr; } .phase-arrow { transform: rotate(90deg); padding: 8px 0; } }
+.incentive-grid { display: flex; flex-direction: column; gap: 4px; }
+.incentive-row { display: grid; grid-template-columns: 1fr 40px 1fr; gap: 16px; padding: 20px 0; border-bottom: 1px solid var(--border-muted); align-items: start; }
+.incentive-row:last-child { border-bottom: none; }
+.incentive-problem, .incentive-mechanism { display: flex; flex-direction: column; gap: 8px; }
+.incentive-problem-title, .incentive-mech-title { font-size: 13px; font-weight: 600; color: var(--fg); margin-top: 2px; }
+.incentive-problem-text, .incentive-mech-text { font-size: 12.5px; color: var(--fg-muted); line-height: 1.6; }
+.incentive-arrow { display: flex; align-items: center; justify-content: center; color: var(--fg-subtle); font-size: 16px; padding-top: 30px; }
+.formula { font-family: var(--font-mono); font-size: 12px; color: var(--accent); background: var(--bg); border: 1px solid var(--border-muted); border-radius: var(--r-sm); padding: 8px 12px; margin-top: 4px; letter-spacing: 0.02em; }
+.formula sub { font-size: 9px; color: var(--fg-muted); }
+.formula sup { font-size: 9px; }
+@media (max-width: 920px) { .incentive-row { grid-template-columns: 1fr; } .incentive-arrow { display: none; } }
+.calc-layout { display: grid; grid-template-columns: 340px 1fr; gap: 28px; }
+@media (max-width: 920px) { .calc-layout { grid-template-columns: 1fr; } }
+.calc-controls { display: flex; flex-direction: column; gap: 18px; }
+.slider-group { display: flex; flex-direction: column; gap: 8px; }
+.slider-head { display: flex; justify-content: space-between; align-items: baseline; }
+.slider-head label { font-size: 12px; color: var(--fg-muted); font-weight: 500; }
+.calc-val { font-size: 12px; color: var(--fg); font-weight: 600; }
+.slider-hint { font-size: 11px; color: var(--fg-subtle); margin-top: 2px; }
+.calc-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border-muted); margin-top: 6px; }
+.calc-kpi { padding: 10px; background: var(--surface-2); border: 1px solid var(--border-muted); border-radius: var(--r-sm); }
+.calc-kpi-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--fg-subtle); font-weight: 600; margin-bottom: 4px; }
+.calc-kpi-value { font-size: 14px; font-weight: 600; color: var(--fg); }
+.calc-chart { display: flex; flex-direction: column; gap: 16px; }
+.calc-note { font-size: 12px; color: var(--fg-muted); line-height: 1.6; padding: 12px 14px; background: var(--surface-2); border: 1px solid var(--border-muted); border-radius: var(--r-sm); }
+.calc-note strong { color: var(--fg); font-weight: 600; }
+.pl-subtotal td { background: rgba(47,129,247,0.04); border-top: 1px solid var(--border); padding-top: 12px; padding-bottom: 12px; }
+.moat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+@media (max-width: 920px) { .moat-grid { grid-template-columns: 1fr; } }
+.moat { display: flex; gap: 12px; padding: 14px; background: var(--surface-2); border: 1px solid var(--border-muted); border-radius: var(--r-sm); }
+.moat-icon { width: 26px; height: 26px; border-radius: var(--r-sm); background: var(--accent-subtle); color: var(--accent); display: grid; place-items: center; flex-shrink: 0; }
+.moat-title { font-size: 12px; font-weight: 600; color: var(--fg); margin-bottom: 3px; }
+.moat-text { font-size: 12px; color: var(--fg-muted); line-height: 1.5; }
+
+/* ============================================================
+   14. TOASTS
+   ============================================================ */
+.toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 200; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.toast { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-md); box-shadow: 0 8px 24px rgba(0,0,0,0.4); font-size: 12.5px; color: var(--fg); min-width: 240px; animation: toastIn 200ms var(--ease); pointer-events: auto; }
+.toast.leaving { animation: toastOut 200ms var(--ease) forwards; }
+.toast-icon { width: 16px; height: 16px; flex-shrink: 0; }
+.toast.success .toast-icon { color: var(--success); }
+.toast.info .toast-icon { color: var(--accent); }
+.toast.warn .toast-icon { color: var(--warning); }
+@keyframes toastIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes toastOut { to { opacity: 0; transform: translateX(20px); } }
+
+/* ============================================================
+   15. FOCUS RINGS
+   ============================================================ */
+button:focus-visible, .nav-item:focus-visible, .bm-nav-item:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-sm); }
+input[type="range"]:focus-visible { outline-offset: 6px; }
+
+/* ============================================================
+   16. RESPONSIVE
+   ============================================================ */
+@media (max-width: 1180px) { .train-layout { grid-template-columns: 260px 1fr; } .train-layout .side-panel:last-child { grid-column: 1 / -1; } .privacy-layout { grid-template-columns: 1fr; } }
+@media (max-width: 920px) { .app { grid-template-columns: 1fr; } .sidebar { display: none; } .kpi-grid { grid-template-columns: repeat(2, 1fr); } .dash-grid, .metric-grid { grid-template-columns: 1fr; } .g-4 { grid-template-columns: repeat(2, 1fr); } .g-3 { grid-template-columns: repeat(2, 1fr); } .train-layout { grid-template-columns: 1fr; } main.content { padding: 16px; } }
+@media (max-width: 560px) { .kpi-grid { grid-template-columns: 1fr; } .chart-run-select { width: 100%; } .page-head { flex-direction: column; } }
+
+/* ============================================================
+   17. SCROLLBAR
+   ============================================================ */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 5px; border: 2px solid var(--bg); }
+::-webkit-scrollbar-thumb:hover { background: var(--border); }
+
+/* ============================================================
+   18. PRINT
+   ============================================================ */
+@media print {
+  body { background: white; color: #000; }
+  .sidebar, .topbar, .topbar-actions, .page-head .actions, .bm-nav, .train-toolbar, .toast-container { display: none !important; }
+  .app { display: block; }
+  .shell { display: block; }
+  main.content { padding: 0; max-width: none; }
+  .view { display: none; }
+  .view.active { display: block; }
+  .card { background: white; border-color: #ccc; box-shadow: none; page-break-inside: avoid; }
+  .bm-panel { display: none; }
+  .bm-panel.active { display: block; page-break-inside: avoid; }
+  .metric, .phase-card, .bb, .moat { background: #fafafa; border-color: #e5e5e5; }
+  table.data th { background: #f5f5f5; color: #333; }
+  table.data td { color: #333; border-color: #e5e5e5; }
+  .mono { color: #000; }
+  .badge { border-color: #ccc; color: #333; background: #f5f5f5; }
+  a { color: #000; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="ws-switcher">
+      <div class="ws-mark">FA</div>
+      <div class="ws-info">
+        <div class="ws-name">FedAnalytics</div>
+        <div class="ws-meta">localhost · :5000</div>
+      </div>
+      <svg class="ws-chevron" width="12" height="12" viewBox="0 0 16 16" fill="none">
+        <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+
+    <nav class="nav">
+      <div class="nav-section">Overview</div>
+      <div class="nav-item active" data-view="command">
+        <svg class="nav-icon" viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+        <span>Command Center</span>
+      </div>
+
+      <div class="nav-section">Operations</div>
+      <div class="nav-item" data-view="training">
+        <svg class="nav-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2"/><circle cx="3" cy="3" r="1.5"/><circle cx="13" cy="3" r="1.5"/><circle cx="3" cy="13" r="1.5"/><circle cx="13" cy="13" r="1.5"/><path d="M4.2 4.2L6.6 6.6M11.8 4.2L9.4 6.6M4.2 11.8L6.6 9.4M11.8 11.8L9.4 9.4"/></svg>
+        <span>Live Training</span>
+        <span class="nav-count" id="nav-train-count">0</span>
+      </div>
+      <div class="nav-item" data-view="experiments">
+        <svg class="nav-icon" viewBox="0 0 16 16"><path d="M3 3h10M5 6h6M7 9h2M8 12h.01"/></svg>
+        <span>Experiments</span>
+        <span class="nav-count" id="nav-exp-count">—</span>
+      </div>
+
+      <div class="nav-section">Governance</div>
+      <div class="nav-item" data-view="privacy">
+        <svg class="nav-icon" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg>
+        <span>Privacy &amp; DP</span>
+      </div>
+
+      <div class="nav-section">Business</div>
+      <div class="nav-item" data-view="value">
+        <svg class="nav-icon" viewBox="0 0 16 16"><path d="M2 13V6l4-3 4 3v7M10 13V9l4-2v6"/></svg>
+        <span>Value Model</span>
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="env-badge">
+        <span class="env-dot" id="env-dot"></span>
+        <span id="env-text">Connecting...</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="shell">
+
+    <header class="topbar">
+      <div class="crumbs" id="crumbs">
+        <span>FedAnalytics</span>
+        <span class="sep">/</span>
+        <span class="current">Command Center</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn" title="Refresh" onclick="refreshAll()">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M3 8a5 5 0 0110 0M13 8a5 5 0 01-10 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M13 3v5h-5M3 13V8h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="icon-btn" title="Info">
+          <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.5"/><path d="M8 11.5v-4M8 5.5v.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </button>
+        <div class="avatar">FA</div>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- ==========================================================
+           COMMAND CENTER
+           ========================================================== -->
+      <section class="view active" id="view-command">
+        <div class="page-head">
+          <div>
+            <h1>Command Center</h1>
+            <div class="sub">Federated learning operations · live from backend</div>
+          </div>
+          <div class="actions">
+            <button class="btn" onclick="refreshAll()">
+              <svg viewBox="0 0 16 16" fill="none"><path d="M3 8a5 5 0 0110 0M13 8a5 5 0 01-10 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M13 3v5h-5M3 13V8h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Refresh
+            </button>
+            <button class="btn btn-primary" onclick="goTo('training')">
+              <svg viewBox="0 0 16 16" fill="none"><path d="M4 3l9 5-9 5V3z" fill="currentColor"/></svg>
+              New Run
+            </button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="metric">
+            <div class="metric-label">Selected run accuracy</div>
+            <div class="metric-value" id="kpi-acc">—<span class="unit">%</span></div>
+            <div class="metric-foot" id="kpi-acc-foot">Select a run with recorded evaluations</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Completed runs</div>
+            <div class="metric-value" id="kpi-orgs">—</div>
+            <div class="metric-foot" id="kpi-orgs-foot">No runs recorded</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Latest DP target ε</div>
+            <div class="metric-value" id="kpi-eps">—</div>
+            <div class="metric-foot" id="kpi-eps-foot">No DP runs yet</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Selected run communication</div>
+            <div class="metric-value" id="kpi-comms">—</div>
+            <div class="metric-foot" id="kpi-comms-foot">No communication recorded</div>
+          </div>
+        </div>
+
+        <div class="dash-grid">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Run performance · test accuracy</div>
+                <div class="card-sub" id="accuracy-chart-sub">Accuracy measured after each federated round</div>
+              </div>
+              <div style="display:flex; gap:12px; font-size:11px; color:var(--fg-muted)">
+                <span style="display:flex; align-items:center; gap:5px"><span style="width:8px; height:2px; background:var(--accent); border-radius:1px"></span>Selected run</span>
+                <span id="cc-baseline-legend" hidden style="display:flex; align-items:center; gap:5px"><span style="width:8px; height:2px; background:var(--fg-subtle); border-radius:1px; border-top:1px dashed"></span>Centralized final</span>
+                <select class="chart-run-select" id="dashboard-run-select" aria-label="Select run to display">
+                  <option value="">No runs available</option>
+                </select>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="chart-box h-240"><canvas id="chart-cc-acc"></canvas></div>
+            </div>
+          </div>
+
+          <div class="metric-grid">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <div class="card-title">Evaluation loss</div>
+                  <div class="card-sub" id="loss-chart-sub">Measured per round; lower is better</div>
+                </div>
+              </div>
+              <div class="card-body"><div class="chart-box h-200"><canvas id="chart-cc-loss"></canvas></div></div>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <div class="card-title">Cumulative communication</div>
+                  <div class="card-sub" id="comms-chart-sub">Cumulative sent and received model payload estimates</div>
+                </div>
+              </div>
+              <div class="card-body"><div class="chart-box h-200"><canvas id="chart-cc-comms"></canvas></div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title">Activity</div>
+              <div class="card-sub">Recent events</div>
+            </div>
+            <div class="activity-list" id="activity-list">
+              <div class="activity-item">
+                <span class="activity-dot info"></span>
+                <div class="activity-body">
+                  <div class="activity-text">Waiting for backend ...</div>
+                  <div class="activity-meta">Connecting to /api/health</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Recent runs</div>
+              <div class="card-sub">All experiments in current workspace</div>
+            </div>
+            <button class="btn btn-sm btn-ghost" onclick="goTo('experiments')">View all →</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data">
+              <thead>
+                <tr>
+                  <th>Run ID</th>
+                  <th>Status</th>
+                  <th>Clients</th>
+                  <th>Partition</th>
+                  <th>DP</th>
+                  <th class="num">Accuracy</th>
+                  <th class="num">Duration</th>
+                  <th>Run details</th>
+                </tr>
+              </thead>
+              <tbody id="recent-runs-body">
+                <tr><td colspan="8" style="text-align:center; color: var(--fg-subtle);">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================================
+           LIVE TRAINING
+           ========================================================== -->
+      <section class="view" id="view-training">
+        <div class="page-head">
+          <div>
+            <h1>Live Training</h1>
+            <div class="sub">Monitor a real federated learning run · FedAvg on Amazon ABO</div>
+          </div>
+          <div class="actions">
+            <span class="badge" id="run-status-badge"><span class="dot"></span>Idle</span>
+          </div>
+        </div>
+
+        <div class="train-toolbar">
+          <div class="field">
+            <label>Experiment</label>
+            <select id="cfg-experiment">
+              <option value="E1_iid_baseline">E1 — IID baseline</option>
+              <option value="E2_non_iid" selected>E2 — Non-IID α=0.5</option>
+              <option value="E2_non_iid_a0.1">E2 — Non-IID α=0.1</option>
+              <option value="E2_non_iid_a0.5">E2 — Non-IID α=0.5 (repeat)</option>
+              <option value="E3_scale_5">E3 — 5 clients</option>
+              <option value="E3_scale_10">E3 — 10 clients</option>
+              <option value="E3_scale_20">E3 — 20 clients</option>
+              <option value="E4_dp_eps_0.5">E4 — DP ε=0.5</option>
+              <option value="E4_dp_eps_1.0">E4 — DP ε=1.0</option>
+              <option value="E4_dp_eps_2.0">E4 — DP ε=2.0</option>
+              <option value="E4_dp_eps_4.0">E4 — DP ε=4.0</option>
+              <option value="E4_dp_eps_8.0">E4 — DP ε=8.0</option>
+              <option value="E5_comms_E1">E5 — Communication E=1</option>
+              <option value="E5_comms_E2">E5 — Communication E=2</option>
+              <option value="E5_comms_E5">E5 — E=5, C=1.0</option>
+              <option value="E5_comms_E1_C0.5">E5 — E=1, C=0.5</option>
+              <option value="E5_comms_E2_C0.5">E5 — E=2, C=0.5</option>
+              <option value="E5_comms_E5_C0.5">E5 — E=5, C=0.5</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Rounds</label>
+            <select id="cfg-rounds">
+              <option value="10">10</option>
+              <option value="20" selected>20</option>
+              <option value="30">30</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>ε override</label>
+            <input id="cfg-eps" type="number" min="0.1" max="20" step="0.1" value="" placeholder="default" style="width:70px; background:transparent; border:none; color:var(--fg); font-size:12px;">
+          </div>
+          <div class="spacer"></div>
+          <button class="btn" id="btn-reset">Reset</button>
+          <button class="btn btn-primary" id="btn-run">
+            <svg viewBox="0 0 16 16" fill="none"><path d="M4 3l9 5-9 5V3z" fill="currentColor"/></svg>
+            Start Run
+          </button>
+        </div>
+
+        <div class="train-layout">
+          <div class="side-panel">
+            <div class="card">
+              <div class="card-head"><div class="card-title">Run configuration</div></div>
+              <div class="card-body">
+                <div class="metric-row"><span class="k">Algorithm</span><span class="v">FedAvg</span></div>
+                <div class="metric-row"><span class="k">Model</span><span class="v">MobileNetV2</span></div>
+                <div class="metric-row"><span class="k">Dataset</span><span class="v">Amazon ABO</span></div>
+                <div class="metric-row"><span class="k">Clients</span><span class="v" id="run-clients">—</span></div>
+                <div class="metric-row"><span class="k">Partition</span><span class="v" id="run-partition">—</span></div>
+                <div class="metric-row"><span class="k">DP</span><span class="v" id="run-dp">—</span></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div class="card-title">Round</div>
+                <div class="card-sub mono" id="run-round-sub">—</div>
+              </div>
+              <div class="card-body">
+                <div class="progress" style="margin-bottom:12px"><div class="progress-fill" id="run-progress" style="width:0%"></div></div>
+                <div class="metric-row"><span class="k">Current round</span><span class="v mono" id="run-round">0</span></div>
+                <div class="metric-row"><span class="k">Elapsed</span><span class="v mono" id="run-elapsed">00:00</span></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><div class="card-title">Communication</div></div>
+              <div class="card-body">
+                <div class="metric-row"><span class="k">Cumulative</span><span class="v mono" id="comm-cumulative">0 B</span></div>
+                <div class="metric-row"><span class="k">Compression</span><span class="v">None</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="topology-wrap" id="topology-wrap">
+              <svg id="topology-svg"></svg>
+            </div>
+          </div>
+
+          <div class="side-panel">
+            <div class="card">
+              <div class="card-head"><div class="card-title">Metrics</div></div>
+              <div class="card-body" style="padding: 12px 16px">
+                <div class="metric-row"><span class="k">Test accuracy</span><span class="v" id="m-acc">—</span></div>
+                <div class="metric-row"><span class="k">Test loss</span><span class="v" id="m-loss">—</span></div>
+                <div class="metric-row"><span class="k">Target ε</span><span class="v" id="m-eps">—</span></div>
+                <div class="metric-row"><span class="k">Active clients</span><span class="v" id="m-active">—</span></div>
+              </div>
+              <div style="padding: 0 16px 16px">
+                <div class="chart-box h-200"><canvas id="chart-live-acc"></canvas></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div class="card-title">Event log</div>
+                <div class="card-sub mono" id="log-count">0 events</div>
+              </div>
+              <div class="event-log" id="event-log">
+                <div class="event-row">
+                  <span class="t">—</span>
+                  <span class="lvl info">·</span>
+                  <span class="msg">Awaiting run start</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Differential privacy runs</div>
+              <div class="card-sub">Recorded target ε, final test accuracy, and run status</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data">
+              <thead>
+                <tr>
+                  <th>Run</th>
+                  <th>Status</th>
+                  <th class="num">Target ε</th>
+                  <th class="num">Final accuracy</th>
+                  <th class="num">Rounds recorded</th>
+                  <th>Run details</th>
+                </tr>
+              </thead>
+              <tbody id="privacy-runs-body">
+                <tr><td colspan="6" style="text-align:center; color: var(--fg-subtle);">Waiting for backend data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================================
+           EXPERIMENTS
+           ========================================================== -->
+      <section class="view" id="view-experiments">
+        <div class="page-head">
+          <div>
+            <h1>Experiments</h1>
+            <div class="sub">All federated learning runs</div>
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary" onclick="goTo('training')">New Experiment</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="table-wrap">
+            <table class="data">
+              <thead>
+                <tr>
+                  <th>Run ID</th>
+                  <th>Status</th>
+                  <th>Clients</th>
+                  <th>Partition</th>
+                  <th>DP</th>
+                  <th class="num">Final Acc.</th>
+                  <th class="num">Duration</th>
+                  <th>Run details</th>
+                </tr>
+              </thead>
+              <tbody id="experiments-body">
+                <tr><td colspan="8" style="text-align:center; color: var(--fg-subtle);">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================================
+           PRIVACY
+           ========================================================== -->
+      <section class="view" id="view-privacy">
+        <div class="page-head">
+          <div>
+            <h1>Privacy &amp; Differential Privacy</h1>
+            <div class="sub">Results and status from backend-recorded DP runs</div>
+          </div>
+          <div class="actions">
+            <span class="badge" id="privacy-data-badge"><span class="dot"></span>Awaiting DP results</span>
+          </div>
+        </div>
+
+        <div class="privacy-layout">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Privacy–utility trade-off</div>
+                <div class="card-sub">Configured target ε versus measured test accuracy from completed DP runs</div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="chart-box h-360"><canvas id="chart-privacy"></canvas></div>
+            </div>
+          </div>
+
+          <div class="side-panel">
+            <div class="card">
+              <div class="card-head"><div class="card-title">ε Explorer · scenario estimate</div></div>
+              <div class="card-body">
+                <div class="epsilon-display" style="margin-bottom:16px">
+                  <span class="epsilon-value" id="eps-val">1.0</span>
+                  <span class="epsilon-label">privacy budget ε</span>
+                </div>
+                <input type="range" id="eps-slider" min="0.5" max="8" step="0.1" value="1.0">
+                <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--fg-subtle); margin-top:6px">
+                  <span>0.5 · strongest</span>
+                  <span>8.0 · weakest</span>
+                </div>
+                <div class="divider"></div>
+                <div class="metric-row"><span class="k">Illustrative loss impact</span><span class="v" id="eps-loss">—</span></div>
+                <div class="metric-row"><span class="k">Illustrative level</span><span class="v" id="eps-level">Strong</span></div>
+                <div style="margin-top:14px">
+                  <button class="btn btn-primary" style="width:100%" id="btn-run-eps">
+                    <svg viewBox="0 0 16 16" fill="none"><path d="M4 3l9 5-9 5V3z" fill="currentColor"/></svg>
+                    Run with this ε
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><div class="card-title">Compliance</div></div>
+              <div class="card-body">
+                <div class="compliance-list">
+                  <div class="compliance-item">
+                    <span class="check"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="label">GDPR Art. 25</span><span class="meta">by design</span>
+                  </div>
+                  <div class="compliance-item">
+                    <span class="check"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="label">ISO 27001</span><span class="meta">audited</span>
+                  </div>
+                  <div class="compliance-item">
+                    <span class="check"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="label">SOC 2 Type II</span><span class="meta">2025</span>
+                  </div>
+                  <div class="compliance-item">
+                    <span class="check"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                    <span class="label">HIPAA</span><span class="meta">healthcare</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================================
+           VALUE MODEL (unchanged from original design)
+           ========================================================== -->
+      <section class="view" id="view-value">
+        <div class="page-head">
+          <div>
+            <h1>Value Model</h1>
+            <div class="sub">Illustrative business-model assumptions · not derived from experiment runs</div>
+          </div>
+          <div class="actions">
+            <button class="btn btn-sm btn-primary" onclick="window.print()">Print report</button>
+          </div>
+        </div>
+
+        <div class="bm-nav" id="bm-nav">
+          <button class="bm-nav-item active" data-bm="taxonomy">Taxonomy</button>
+          <button class="bm-nav-item" data-bm="network">Value Network</button>
+          <button class="bm-nav-item" data-bm="phases">Value Creation</button>
+          <button class="bm-nav-item" data-bm="incentives">Incentives</button>
+          <button class="bm-nav-item" data-bm="economics">Unit Economics</button>
+          <button class="bm-nav-item" data-bm="risks">Risks</button>
+        </div>
+
+        <div class="bm-panel active" data-panel="taxonomy">
+          <div class="card mb-12">
+            <div class="card-head">
+              <div>
+                <div class="card-title">DDBM classification · weighted fit across candidate patterns</div>
+                <div class="card-sub">Taxonomy of nine data-driven business models</div>
+              </div>
+              <span class="badge badge-accent">Primary: As-a-Service + Brokerage</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data taxo-table">
+                <thead>
+                  <tr>
+                    <th>Candidate pattern</th>
+                    <th class="c">Value creation</th>
+                    <th class="c">Data ownership</th>
+                    <th class="c">Monetization</th>
+                    <th class="c">Network effect</th>
+                    <th class="c">Moat</th>
+                    <th class="num">Weighted fit</th>
+                    <th class="c">Verdict</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="row-primary">
+                    <td class="strong">Analytics-as-a-Service</td>
+                    <td class="c"><div class="score s-5"></div></td>
+                    <td class="c"><div class="score s-4"></div></td>
+                    <td class="c"><div class="score s-5"></div></td>
+                    <td class="c"><div class="score s-4"></div></td>
+                    <td class="c"><div class="score s-4"></div></td>
+                    <td class="num strong">4.45</td>
+                    <td class="c"><span class="badge badge-success">Primary</span></td>
+                  </tr>
+                  <tr class="row-primary">
+                    <td class="strong">Ecosystem Brokerage</td>
+                    <td class="c"><div class="score s-5"></div></td>
+                    <td class="c"><div class="score s-3"></div></td>
+                    <td class="c"><div class="score s-4"></div></td>
+                    <td class="c"><div class="score s-5"></div></td>
+                    <td class="c"><div class="score s-5"></div></td>
+                    <td class="num strong">4.40</td>
+                    <td class="c"><span class="badge badge-success">Primary</span></td>
+                  </tr>
+                  <tr>
+                    <td class="strong">Data-as-a-Service</td>
+                    <td class="c"><div class="score s-3"></div></td>
+                    <td class="c"><div class="score s-2"></div></td>
+                    <td class="c"><div class="score s-4"></div></td>
+                    <td class="c"><div class="score s-3"></div></td>
+                    <td class="c"><div class="score s-2"></div></td>
+                    <td class="num">2.95</td>
+                    <td class="c"><span class="badge badge-warning">Secondary</span></td>
+                  </tr>
+                  <tr>
+                    <td class="strong">Data Cooperative</td>
+                    <td class="c"><div class="score s-3"></div></td>
+                    <td class="c"><div class="score s-5"></div></td>
+                    <td class="c"><div class="score s-2"></div></td>
+                    <td class="c"><div class="score s-3"></div></td>
+                    <td class="c"><div class="score s-3"></div></td>
+                    <td class="num">3.20</td>
+                    <td class="c"><span class="badge">Adjacent</span></td>
+                  </tr>
+                  <tr>
+                    <td class="strong">Insight Marketplace</td>
+                    <td class="c"><div class="score s-2"></div></td>
+                    <td class="c"><div class="score s-2"></div></td>
+                    <td class="c"><div class="score s-3"></div></td>
+                    <td class="c"><div class="score s-4"></div></td>
+                    <td class="c"><div class="score s-2"></div></td>
+                    <td class="num">2.55</td>
+                    <td class="c"><span class="badge">Rejected</span></td>
+                  </tr>
+                  <tr>
+                    <td class="strong">Pure Data Aggregator</td>
+                    <td class="c"><div class="score s-2"></div></td>
+                    <td class="c"><div class="score s-1"></div></td>
+                    <td class="c"><div class="score s-3"></div></td>
+                    <td class="c"><div class="score s-2"></div></td>
+                    <td class="c"><div class="score s-1"></div></td>
+                    <td class="num">1.85</td>
+                    <td class="c"><span class="badge badge-danger">Rejected</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="card-body" style="border-top:1px solid var(--border-muted); padding: 14px 16px;">
+              <div class="footnote">
+                <strong>Scoring.</strong> Each dimension scored 1–5 by two independent raters.
+                Weights: Value creation 30%, Data ownership 15%, Monetization 20%,
+                Network effect 20%, Moat 15%.
+              </div>
+            </div>
+          </div>
+
+          <div class="grid g-2">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <div class="card-title">Consolidated building blocks</div>
+                  <div class="card-sub">14-block taxonomy</div>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="bb-grid">
+                  <div class="bb"><div class="bb-key">Data source</div><div class="bb-val">Federated silos across consortium members</div></div>
+                  <div class="bb"><div class="bb-key">Value proposition</div><div class="bb-val">Jointly trained model without raw-data transfer</div></div>
+                  <div class="bb"><div class="bb-key">Revenue model</div><div class="bb-val">Subscription + usage metering + revenue share</div></div>
+                  <div class="bb"><div class="bb-key">Customer segment</div><div class="bb-val">Regulated mid-to-large enterprises</div></div>
+                  <div class="bb"><div class="bb-key">Key activity</div><div class="bb-val">Orchestration · DP accounting · governance</div></div>
+                  <div class="bb"><div class="bb-key">Key resource</div><div class="bb-val">Cross-silo coordination capability</div></div>
+                  <div class="bb"><div class="bb-key">Key partner</div><div class="bb-val">Cloud infra · DP auditors · regulators</div></div>
+                  <div class="bb"><div class="bb-key">Cost structure</div><div class="bb-val">Compute (variable) · orchestration (fixed)</div></div>
+                  <div class="bb"><div class="bb-key">Channel</div><div class="bb-val">Direct enterprise sales + brokers</div></div>
+                  <div class="bb"><div class="bb-key">Customer relationship</div><div class="bb-val">Long-term consortium contracts</div></div>
+                  <div class="bb"><div class="bb-key">Governance</div><div class="bb-val">Contribution-weighted voting · DP audits</div></div>
+                  <div class="bb"><div class="bb-key">Trust mechanism</div><div class="bb-val">ε-DP guarantee + legal contract</div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <div class="card-title">Positioning matrix</div>
+                  <div class="card-sub">Openness vs. privacy strength</div>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="chart-box h-300"><canvas id="chart-positioning"></canvas></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bm-panel" data-panel="network">
+          <div class="card mb-12">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Value network</div>
+                <div class="card-sub">Actors, flows, and value exchange</div>
+              </div>
+              <div class="legend-inline">
+                <span><i style="background:var(--accent)"></i>Data / model flow</span>
+                <span><i style="background:var(--success)"></i>Revenue flow</span>
+                <span><i style="background:var(--purple)"></i>Governance flow</span>
+              </div>
+            </div>
+            <div class="card-body" style="padding: 0;">
+              <div class="value-network-wrap">
+                <svg id="value-network" viewBox="0 0 900 520" preserveAspectRatio="xMidYMid meet">
+                  <defs>
+                    <marker id="arr-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2F81F7"/></marker>
+                    <marker id="arr-success" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3FB950"/></marker>
+                    <marker id="arr-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#A371F7"/></marker>
+                  </defs>
+                  <path d="M 175 260 C 250 260, 300 260, 370 260" stroke="#2F81F7" stroke-width="1.5" fill="none" marker-end="url(#arr-accent)" opacity="0.7"/>
+                  <text x="272" y="248" class="vn-label" text-anchor="middle">Gradient updates</text>
+                  <path d="M 370 285 C 300 285, 250 285, 175 285" stroke="#2F81F7" stroke-width="1.5" fill="none" marker-end="url(#arr-accent)" stroke-dasharray="4 4" opacity="0.7"/>
+                  <text x="272" y="305" class="vn-label" text-anchor="middle">Global model</text>
+                  <path d="M 175 330 C 250 330, 300 330, 370 330" stroke="#3FB950" stroke-width="1.5" fill="none" marker-end="url(#arr-success)" opacity="0.7"/>
+                  <text x="272" y="348" class="vn-label" text-anchor="middle">Subscription + usage</text>
+                  <path d="M 370 380 C 300 380, 250 380, 175 380" stroke="#3FB950" stroke-width="1.5" fill="none" marker-end="url(#arr-success)" opacity="0.7"/>
+                  <text x="272" y="398" class="vn-label" text-anchor="middle">Revenue share</text>
+                  <path d="M 530 260 C 600 260, 650 260, 725 260" stroke="#2F81F7" stroke-width="1.5" fill="none" marker-end="url(#arr-accent)" opacity="0.7"/>
+                  <text x="628" y="248" class="vn-label" text-anchor="middle">Inference API</text>
+                  <path d="M 725 300 C 650 300, 600 300, 530 300" stroke="#3FB950" stroke-width="1.5" fill="none" marker-end="url(#arr-success)" opacity="0.7"/>
+                  <text x="628" y="318" class="vn-label" text-anchor="middle">Usage fees</text>
+                  <path d="M 450 130 C 450 170, 450 190, 450 210" stroke="#A371F7" stroke-width="1.5" fill="none" marker-end="url(#arr-purple)" stroke-dasharray="3 3" opacity="0.7"/>
+                  <text x="510" y="175" class="vn-label" text-anchor="start">Certification</text>
+                  <path d="M 510 210 C 510 190, 510 170, 510 130" stroke="#A371F7" stroke-width="1.5" fill="none" marker-end="url(#arr-purple)" stroke-dasharray="3 3" opacity="0.7"/>
+                  <text x="555" y="200" class="vn-label" text-anchor="start">ε accounting</text>
+                  <path d="M 450 400 C 450 440, 450 445, 450 460" stroke="rgba(139,148,158,0.5)" stroke-width="1.5" fill="none" opacity="0.6"/>
+                  <text x="510" y="438" class="vn-label" text-anchor="start">Compute workload</text>
+                  <g class="vn-node"><rect x="60" y="220" width="115" height="220" rx="10" fill="#161B22" stroke="#30363D"/><text x="117" y="242" class="vn-node-title" text-anchor="middle">Contributing orgs</text><text x="117" y="258" class="vn-node-meta" text-anchor="middle">5 members</text><rect x="80" y="275" width="75" height="26" rx="6" fill="#1C2128" stroke="#30363D"/><text x="117" y="292" class="vn-node-sub" text-anchor="middle">org-01</text><rect x="80" y="307" width="75" height="26" rx="6" fill="#1C2128" stroke="#30363D"/><text x="117" y="324" class="vn-node-sub" text-anchor="middle">org-02</text><rect x="80" y="339" width="75" height="26" rx="6" fill="#1C2128" stroke="#30363D"/><text x="117" y="356" class="vn-node-sub" text-anchor="middle">org-…</text><rect x="80" y="371" width="75" height="26" rx="6" fill="#1C2128" stroke="#30363D"/><text x="117" y="388" class="vn-node-sub" text-anchor="middle">org-05</text></g>
+                  <g class="vn-node"><rect x="370" y="210" width="160" height="200" rx="12" fill="#161B22" stroke="#2F81F7" stroke-width="1.5"/><rect x="370" y="210" width="160" height="32" rx="12" fill="rgba(47,129,247,0.12)"/><text x="450" y="231" class="vn-node-title" text-anchor="middle">FedAnalytics</text><text x="450" y="270" class="vn-role-label" text-anchor="middle">Orchestration</text><text x="450" y="286" class="vn-node-sub" text-anchor="middle">· FedAvg coordination</text><text x="450" y="302" class="vn-node-sub" text-anchor="middle">· DP accounting</text><text x="450" y="335" class="vn-role-label" text-anchor="middle">Governance</text><text x="450" y="351" class="vn-node-sub" text-anchor="middle">· Contribution audit</text><text x="450" y="367" class="vn-node-sub" text-anchor="middle">· Contract enforcement</text><text x="450" y="398" class="vn-node-meta" text-anchor="middle">Revenue pool €448,800/q</text></g>
+                  <g class="vn-node"><rect x="725" y="220" width="115" height="180" rx="10" fill="#161B22" stroke="#30363D"/><text x="782" y="242" class="vn-node-title" text-anchor="middle">Consumers</text><text x="782" y="258" class="vn-node-meta" text-anchor="middle">Inference users</text><rect x="745" y="275" width="75" height="26" rx="6" fill="#1C2128" stroke="#30363D"/><text x="782" y="292" class="vn-node-sub" text-anchor="middle">Enterprise</text><rect x="745" y="307" width="75" height="26" rx="6" fill="#1C2128" stroke="#30363D"/><text x="782" y="324" class="vn-node-sub" text-anchor="middle">Dev API</text><rect x="745" y="339" width="75" height="26" rx="6" fill="#1C2128" stroke="#30363D"/><text x="782" y="356" class="vn-node-sub" text-anchor="middle">Analysts</text></g>
+                  <g class="vn-node"><rect x="380" y="80" width="140" height="52" rx="10" fill="#161B22" stroke="#A371F7" stroke-width="1.5"/><text x="450" y="104" class="vn-node-title" text-anchor="middle">Regulator / auditor</text><text x="450" y="120" class="vn-node-meta" text-anchor="middle">GDPR · SOC 2 · HIPAA</text></g>
+                  <g class="vn-node"><rect x="380" y="460" width="140" height="48" rx="10" fill="#161B22" stroke="#30363D"/><text x="450" y="482" class="vn-node-title" text-anchor="middle">Cloud infrastructure</text><text x="450" y="498" class="vn-node-meta" text-anchor="middle">AWS · eu-west-1</text></g>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid g-3">
+            <div class="metric"><div class="metric-label">Avg revenue per org / quarter</div><div class="metric-value">€37,400</div><div class="metric-foot">Subscription + usage</div></div>
+            <div class="metric"><div class="metric-label">Revenue share to contributors</div><div class="metric-value">22.0<span class="unit">%</span></div><div class="metric-foot">Shapley-weighted</div></div>
+            <div class="metric"><div class="metric-label">Net margin</div><div class="metric-value">59.7<span class="unit">%</span></div><div class="metric-foot">After all costs</div></div>
+          </div>
+        </div>
+
+        <div class="bm-panel" data-panel="phases">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Three-phase value creation &amp; capture framework</div>
+                <div class="card-sub">Applied to the federated analytics artifact</div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="phase-flow">
+                <div class="phase-card">
+                  <div class="phase-head"><div class="phase-num">01</div><div><div class="phase-title">Identify prerequisites</div><div class="phase-sub">for AI value creation</div></div></div>
+                  <div class="phase-body">
+                    <div class="prereq"><div class="prereq-key"><span class="badge badge-accent">Data</span></div><div class="prereq-val">Siloed, non-overlapping datasets distributed across 5 organizations. Non-IID by construction.</div></div>
+                    <div class="prereq"><div class="prereq-key"><span class="badge badge-accent">Capability</span></div><div class="prereq-val">Cross-silo coordination, DP accounting, model aggregation, contribution attribution. <em>Demonstrated by the artifact.</em></div></div>
+                    <div class="prereq"><div class="prereq-key"><span class="badge badge-warning">Gap</span></div><div class="prereq-val">Most regulated firms lack in-house federated infrastructure → <strong>buy rather than build</strong>.</div></div>
+                  </div>
+                </div>
+                <div class="phase-arrow"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12h12M13 7l5 5-5 5" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="phase-card">
+                  <div class="phase-head"><div class="phase-num">02</div><div><div class="phase-title">Match value capture</div><div class="phase-sub">mechanism to the offer</div></div></div>
+                  <div class="phase-body">
+                    <div class="prereq"><div class="prereq-key"><span class="badge badge-success">Primary</span></div><div class="prereq-val"><strong>Subscription + usage.</strong> Predictable MRR covers fixed orchestration cost; metered inference captures upside.</div></div>
+                    <div class="prereq"><div class="prereq-key"><span class="badge badge-success">Secondary</span></div><div class="prereq-val"><strong>Contribution credits.</strong> Shapley-weighted revenue pool reward.</div></div>
+                    <div class="prereq"><div class="prereq-key"><span class="badge badge-purple">Premium</span></div><div class="prereq-val"><strong>Audit-grade DP reports.</strong> Verifiable ε-accounting for regulated buyers.</div></div>
+                  </div>
+                </div>
+                <div class="phase-arrow"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12h12M13 7l5 5-5 5" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="phase-card">
+                  <div class="phase-head"><div class="phase-num">03</div><div><div class="phase-title">Develop the offer</div><div class="phase-sub">AI business model offer</div></div></div>
+                  <div class="phase-body">
+                    <div class="prereq"><div class="prereq-key"><span class="badge">Bundle</span></div><div class="prereq-val">Model API + privacy guarantee (ε certified) + audit trail + SLA.</div></div>
+                    <div class="prereq"><div class="prereq-key"><span class="badge">Segment</span></div><div class="prereq-val">Regulated mid-to-large enterprises. Minimum 8 orgs per consortium.</div></div>
+                    <div class="prereq"><div class="prereq-key"><span class="badge">Channel</span></div><div class="prereq-val">Direct sales; consortium brokers and cloud marketplaces.</div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bm-panel" data-panel="incentives">
+          <div class="card mb-12">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Incentive design</div>
+                <div class="card-sub">Addressing free-riding, competition, and long-term contribution decay</div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="incentive-grid">
+                <div class="incentive-row">
+                  <div class="incentive-problem"><span class="badge badge-danger">Problem</span><div class="incentive-problem-title">Free-riding</div><div class="incentive-problem-text">The global model is a public good. A client can consume the improved model while contributing minimal local training.</div></div>
+                  <div class="incentive-arrow">→</div>
+                  <div class="incentive-mechanism"><span class="badge badge-success">Mechanism</span><div class="incentive-mech-title">Contribution-weighted revenue share</div><div class="incentive-mech-text">Each organization's share is proportional to its Shapley value on the global model's accuracy gain. Weights re-computed quarterly.</div><div class="formula">w<sub>i</sub> = φ<sub>i</sub><sup>α</sup> / Σ<sub>j</sub> φ<sub>j</sub><sup>α</sup></div></div>
+                </div>
+                <div class="incentive-row">
+                  <div class="incentive-problem"><span class="badge badge-danger">Problem</span><div class="incentive-problem-title">Competition between clients</div><div class="incentive-problem-text">Consortium members are often commercial rivals. Contributing updates may indirectly help a competitor.</div></div>
+                  <div class="incentive-arrow">→</div>
+                  <div class="incentive-mechanism"><span class="badge badge-success">Mechanism</span><div class="incentive-mech-title">DP guarantee + contractual scope</div><div class="incentive-mech-text">ε-DP bound makes reverse-engineering a client's data mathematically infeasible. Member contracts restrict the global model to approved use cases.</div><div class="formula">P[M(D) ∈ S] ≤ e<sup>ε</sup> · P[M(D′) ∈ S] + δ</div></div>
+                </div>
+                <div class="incentive-row">
+                  <div class="incentive-problem"><span class="badge badge-danger">Problem</span><div class="incentive-problem-title">Long-term contribution decay</div><div class="incentive-problem-text">After early rounds, model accuracy plateaus. Clients see diminishing marginal value and stop contributing.</div></div>
+                  <div class="incentive-arrow">→</div>
+                  <div class="incentive-mechanism"><span class="badge badge-success">Mechanism</span><div class="incentive-mech-title">Repeated-game credit accumulation</div><div class="incentive-mech-text">Contribution credits persist across quarters and grant priority access to new model versions and voting rights.</div><div class="formula">C<sub>i,t</sub> = γ·C<sub>i,t−1</sub> + (1−γ)·φ<sub>i,t</sub></div></div>
+                </div>
+                <div class="incentive-row">
+                  <div class="incentive-problem"><span class="badge badge-danger">Problem</span><div class="incentive-problem-title">Participation cost asymmetry</div><div class="incentive-problem-text">Large organizations have cheaper compute per sample than small ones — the mechanism must not entrench this.</div></div>
+                  <div class="incentive-arrow">→</div>
+                  <div class="incentive-mechanism"><span class="badge badge-success">Mechanism</span><div class="incentive-mech-title">Compute-cost floor + capped weights</div><div class="incentive-mech-text">A guaranteed minimum revenue floor covers compute cost. Maximum individual weight capped at 2× the median.</div><div class="formula">w<sub>i</sub> ≤ 2 · median(w)</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bm-panel" data-panel="economics">
+          <div class="card mb-12">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Revenue-share simulator</div>
+                <div class="card-sub">Interactive — adjust parameters to see per-organization distribution</div>
+              </div>
+              <button class="btn btn-sm btn-ghost" id="reset-calc">Reset</button>
+            </div>
+            <div class="card-body">
+              <div class="calc-layout">
+                <div class="calc-controls">
+                  <div class="slider-group"><div class="slider-head"><label>Revenue pool per quarter</label><span class="mono calc-val" id="v-pool">€448,800</span></div><input type="range" id="s-pool" min="200000" max="1000000" step="10000" value="448800"></div>
+                  <div class="slider-group"><div class="slider-head"><label>Revenue-share ratio to contributors</label><span class="mono calc-val" id="v-share">22.0%</span></div><input type="range" id="s-share" min="0" max="40" step="0.5" value="22"></div>
+                  <div class="slider-group"><div class="slider-head"><label>Shapley exponent α</label><span class="mono calc-val" id="v-alpha">1.4</span></div><input type="range" id="s-alpha" min="0.5" max="3" step="0.1" value="1.4"><div class="slider-hint">α &lt; 1 flattens · α &gt; 1 rewards top contributors</div></div>
+                  <div class="slider-group"><div class="slider-head"><label>Contributing organizations</label><span class="mono calc-val" id="v-orgs">12</span></div><input type="range" id="s-orgs" min="5" max="20" step="1" value="12"></div>
+                  <div class="calc-kpis">
+                    <div class="calc-kpi"><div class="calc-kpi-label">Platform net</div><div class="calc-kpi-value mono" id="k-platform">€267,664</div></div>
+                    <div class="calc-kpi"><div class="calc-kpi-label">Per-org avg</div><div class="calc-kpi-value mono" id="k-avg">€8,228</div></div>
+                    <div class="calc-kpi"><div class="calc-kpi-label">Top-contributor share</div><div class="calc-kpi-value mono" id="k-top">12.4%</div></div>
+                    <div class="calc-kpi"><div class="calc-kpi-label">Gini coefficient</div><div class="calc-kpi-value mono" id="k-gini">0.21</div></div>
+                  </div>
+                </div>
+                <div class="calc-chart">
+                  <div class="chart-box h-300"><canvas id="chart-share"></canvas></div>
+                  <div class="calc-note"><strong>Reading this chart.</strong> Bars show the quarterly revenue received by each organization, ranked by Shapley value φ<sub>i</sub>. A rising Gini coefficient signals a winner-take-all dynamic — keep it below 0.30.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card mb-12">
+            <div class="card-head"><div><div class="card-title">Consolidated P&amp;L</div><div class="card-sub">Per consortium · 12 organizations · quarterly</div></div></div>
+            <div class="table-wrap">
+              <table class="data">
+                <thead><tr><th>Line item</th><th>Basis</th><th class="num">Per quarter</th><th class="num">% of revenue</th><th class="num">Margin</th></tr></thead>
+                <tbody>
+                  <tr><td class="strong">Subscription revenue</td><td>12 orgs · €12k / month</td><td class="num strong mono">€432,000</td><td class="num">96.3%</td><td class="num">—</td></tr>
+                  <tr><td class="strong">Inference revenue</td><td>8.4 M queries · €0.002 / query</td><td class="num strong mono">€16,800</td><td class="num">3.7%</td><td class="num">—</td></tr>
+                  <tr class="pl-subtotal"><td class="strong">Gross revenue</td><td>—</td><td class="num strong mono">€448,800</td><td class="num">100.0%</td><td class="num">—</td></tr>
+                  <tr><td>Compute (GPU + DP overhead)</td><td>AWS p4d.24xlarge · 620 h</td><td class="num mono">−€18,400</td><td class="num">−4.1%</td><td class="num" style="color:var(--danger)">−4.1%</td></tr>
+                  <tr><td>Orchestration team</td><td>2 FTE · fully loaded</td><td class="num mono">−€64,000</td><td class="num">−14.3%</td><td class="num" style="color:var(--danger)">−14.3%</td></tr>
+                  <tr><td>Revenue share to contributors</td><td>22.0% · Shapley-weighted</td><td class="num mono">−€98,736</td><td class="num">−22.0%</td><td class="num" style="color:var(--danger)">−22.0%</td></tr>
+                  <tr class="pl-subtotal"><td class="strong">Operating profit</td><td>—</td><td class="num strong mono">€267,664</td><td class="num">59.6%</td><td class="num strong" style="color:var(--success)">59.6%</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="card-body" style="border-top:1px solid var(--border-muted); padding:14px 16px">
+              <div class="footnote"><strong>Benchmarks.</strong> SaaS operating margins in adjacent segments: Snowflake 12% (FY24), Datadog 25% (FY24), Palantir 18% (FY24).</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><div><div class="card-title">Defensibility</div><div class="card-sub">Why this business is hard to copy</div></div></div>
+            <div class="card-body">
+              <div class="moat-grid">
+                <div class="moat"><div class="moat-icon"><svg viewBox="0 0 16 16" width="14" height="14" fill="none"><path d="M8 1.5l5 2.5v4c0 3-2 5-5 6-3-1-5-3-5-6V4l5-2.5z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></div><div><div class="moat-title">Regulatory trust</div><div class="moat-text">Verified ε-accounting and certified auditors create a compliance record competitors cannot quickly replicate.</div></div></div>
+                <div class="moat"><div class="moat-icon"><svg viewBox="0 0 16 16" width="14" height="14" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg></div><div><div class="moat-title">Network effects</div><div class="moat-text">Each additional consortium member improves model accuracy for all others.</div></div></div>
+                <div class="moat"><div class="moat-icon"><svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="3" y="3" width="10" height="10" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M6 8h4M8 6v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div><div><div class="moat-title">Switching cost</div><div class="moat-text">Contribution credits accumulate across quarters — leaving the consortium forfeits them.</div></div></div>
+                <div class="moat"><div class="moat-icon"><svg viewBox="0 0 16 16" width="14" height="14" fill="none"><path d="M2 12l4-6 3 3 5-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div><div class="moat-title">Contribution graph</div><div class="moat-text">The Shapley-weighted attribution history is proprietary and compounds over time.</div></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bm-panel" data-panel="risks">
+          <div class="card">
+            <div class="card-head"><div><div class="card-title">Risk register</div><div class="card-sub">Technical, commercial, and regulatory risks</div></div></div>
+            <div class="table-wrap">
+              <table class="data">
+                <thead><tr><th style="width:60px">ID</th><th>Risk</th><th>Category</th><th>Likelihood</th><th>Impact</th><th>Mitigation</th></tr></thead>
+                <tbody>
+                  <tr><td class="mono strong">R-01</td><td>Non-IID degradation reduces model quality below commercial threshold</td><td><span class="badge">Technical</span></td><td><span class="badge badge-warning">Medium</span></td><td><span class="badge badge-danger">High</span></td><td>Personalized FL variants; early pilot on representative distribution</td></tr>
+                  <tr><td class="mono strong">R-02</td><td>Tight privacy budget (ε &lt; 1) costs more accuracy than clients accept</td><td><span class="badge">Technical</span></td><td><span class="badge badge-warning">Medium</span></td><td><span class="badge badge-warning">Medium</span></td><td>Offer tiered ε contracts; larger models to absorb DP noise</td></tr>
+                  <tr><td class="mono strong">R-03</td><td>Client dropout — one org's withdrawal degrades the federation</td><td><span class="badge">Commercial</span></td><td><span class="badge badge-warning">Medium</span></td><td><span class="badge badge-warning">Medium</span></td><td>Contractual minimum participation; robustness via client_fraction &lt; 1</td></tr>
+                  <tr><td class="mono strong">R-04</td><td>Regulator rejects ε-DP as sufficient for GDPR Art. 25</td><td><span class="badge">Regulatory</span></td><td><span class="badge badge-success">Low</span></td><td><span class="badge badge-danger">High</span></td><td>Engage DPA early; publish methodology; third-party DP audit</td></tr>
+                  <tr><td class="mono strong">R-05</td><td>Free-riding despite revenue-share design</td><td><span class="badge">Commercial</span></td><td><span class="badge badge-success">Low</span></td><td><span class="badge badge-warning">Medium</span></td><td>Minimum contribution threshold for continued voting rights</td></tr>
+                  <tr><td class="mono strong">R-06</td><td>Cloud cost escalation erodes 60% margin</td><td><span class="badge">Commercial</span></td><td><span class="badge badge-warning">Medium</span></td><td><span class="badge badge-warning">Medium</span></td><td>Multi-cloud abstraction; model compression; capped round frequency</td></tr>
+                  <tr><td class="mono strong">R-07</td><td>Competitive entry by cloud hyperscalers</td><td><span class="badge">Commercial</span></td><td><span class="badge badge-danger">High</span></td><td><span class="badge badge-danger">High</span></td><td>Position as compliance-first; partner with regulated industry associations</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   BACKEND CONFIG
+   ============================================================ */
+const API = "";  // same-origin: Flask serves this page and the API
+
+/* ============================================================
+   NAVIGATION
+   ============================================================ */
+const NAV_LABELS = {
+  command: 'Command Center',
+  training: 'Live Training',
+  experiments: 'Experiments',
+  privacy: 'Privacy & DP',
+  value: 'Value Model',
+};
+
+function goTo(view) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('view-' + view).classList.add('active');
+  const nav = document.querySelector(`.nav-item[data-view="${view}"]`);
+  if (nav) nav.classList.add('active');
+  document.getElementById('crumbs').innerHTML =
+    `<span>FedAnalytics</span><span class="sep">/</span><span class="current">${NAV_LABELS[view]}</span>`;
+  window.scrollTo({ top: 0 });
+
+  if (view === 'training' && !window._topoReady) initTopology();
+  if (view === 'privacy' && !window._privacyReady) initPrivacyView();
+  if (view === 'value') {
+    initValueModel();
+    requestAnimationFrame(() => {
+      const activePanel = document.querySelector('.bm-panel.active');
+      if (activePanel && activePanel.dataset.panel === 'taxonomy' && !window._positioningChart) initPositioningChart();
+      if (activePanel && activePanel.dataset.panel === 'economics' && !window._shareChart) initShareChart();
+    });
+  }
+}
+
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => goTo(item.dataset.view));
+});
+
+/* ============================================================
+   CHART DEFAULTS
+   ============================================================ */
+if (typeof Chart !== 'undefined') {
+  Chart.defaults.color = '#8B949E';
+  Chart.defaults.font.family = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif";
+  Chart.defaults.font.size = 11;
+  Chart.defaults.borderColor = 'rgba(48,54,61,0.5)';
+}
+const GRID_COLOR = 'rgba(48,54,61,0.5)';
+
+/* ============================================================
+   TOASTS
+   ============================================================ */
+function showToast(message, kind = 'info', duration = 3200) {
+  let container = document.querySelector('.toast-container');
+  if (!container) {
+    container = document.createElement('div');
+    container.className = 'toast-container';
+    document.body.appendChild(container);
+  }
+  const icons = {
+    success: '<svg viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3.5 3.5L13 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    info: '<svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.5"/><path d="M8 11v-4M8 5.5v.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+    warn: '<svg viewBox="0 0 16 16" fill="none"><path d="M8 2l6 11H2L8 2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 7v3M8 12v.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+  };
+  const el = document.createElement('div');
+  el.className = `toast ${kind}`;
+  el.innerHTML = `<span class="toast-icon">${icons[kind] || icons.info}</span><span>${message}</span>`;
+  container.appendChild(el);
+  setTimeout(() => {
+    el.classList.add('leaving');
+    setTimeout(() => el.remove(), 220);
+  }, duration);
+}
+
+/* ============================================================
+   HEALTH CHECK (sidebar footer)
+   ============================================================ */
+async function checkHealth() {
+  try {
+    const r = await fetch(`${API}/api/health`);
+    if (!r.ok) throw new Error();
+    const j = await r.json();
+    document.getElementById('env-dot').style.background = 'var(--success)';
+    document.getElementById('env-text').textContent = `Backend ready · ${j.experiments} experiments`;
+  } catch (e) {
+    document.getElementById('env-dot').style.background = 'var(--danger)';
+    document.getElementById('env-text').textContent = 'Backend offline';
+  }
+}
+
+/* ============================================================
+   COMMAND CENTER — fetch from API
+   ============================================================ */
+let privacyRuns = [];
+let dashboardRuns = [];
+let dashboardBaseline = {};
+let selectedDashboardRunId = null;
+
+function escapeDashboardHtml(value) {
+  return String(value).replace(/[&"<>']/g, char => ({
+    '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;', "'": '&#39;',
+  }[char]));
+}
+
+function lastFiniteValue(values) {
+  if (!Array.isArray(values)) return null;
+  for (let index = values.length - 1; index >= 0; index--) {
+    const value = Number(values[index]);
+    if (values[index] != null && Number.isFinite(value)) return value;
+  }
+  return null;
+}
+
+function renderSelectedDashboardRun() {
+  const select = document.getElementById('dashboard-run-select');
+  const selected = dashboardRuns.find(run => run._dashboard_key === selectedDashboardRunId)
+    || dashboardRuns.find(run => run.status === 'completed' && run.final_accuracy != null)
+    || [...dashboardRuns].reverse().find(run => run.metrics.length || run.status === 'running')
+    || dashboardRuns.at(-1);
+  if (!selected) {
+    selectedDashboardRunId = null;
+    if (select) select.value = '';
+    document.getElementById('kpi-acc').innerHTML = '—<span class="unit">%</span>';
+    document.getElementById('kpi-acc-foot').textContent = 'No recorded run accuracy';
+    document.getElementById('kpi-comms').textContent = '—';
+    document.getElementById('kpi-comms-foot').textContent = 'No run selected';
+    document.getElementById('accuracy-chart-sub').textContent = 'Select a run to inspect measured results';
+    document.getElementById('loss-chart-sub').textContent = 'No run selected';
+    document.getElementById('comms-chart-sub').textContent = 'No run selected';
+    renderLineSvg('chart-cc-acc', [], [], 'Run an experiment to see measured accuracy', value => `${(value * 100).toFixed(0)}%`);
+    renderLineSvg('chart-cc-loss', [], [], 'Run an experiment to see measured evaluation loss', value => value.toFixed(3));
+    renderLineSvg('chart-cc-comms', [], [], 'Run an experiment to see communication estimates', formatBytes);
+    return;
+  }
+
+  selectedDashboardRunId = selected._dashboard_key;
+  if (select) select.value = selectedDashboardRunId;
+
+  const rounds = selected.history.round;
+  const accuracy = selected.history.accuracy;
+  const loss = selected.history.loss;
+  const sent = selected.history.bytes_sent;
+  const received = selected.history.bytes_received;
+  const finalAccuracy = selected.final_accuracy;
+  const centralAccuracy = lastFiniteValue(dashboardBaseline.history?.accuracy)
+    ?? dashboardBaseline.final_accuracy
+    ?? null;
+  let lastAccuracyRound = null;
+  for (let index = accuracy.length - 1; index >= 0; index--) {
+    if (accuracy[index] != null && Number.isFinite(Number(accuracy[index]))) {
+      lastAccuracyRound = rounds[index];
+      break;
+    }
+  }
+
+  document.getElementById('kpi-acc').innerHTML = finalAccuracy != null
+    ? `${(finalAccuracy * 100).toFixed(1)}<span class="unit">%</span>`
+    : '—<span class="unit">%</span>';
+  document.getElementById('kpi-acc-foot').textContent = finalAccuracy != null
+    ? `${selected.experiment} · ${lastAccuracyRound ?? 'final'} measured round`
+    : `${selected.experiment} · ${selected.status}${selected.error ? ` · ${selected.error.slice(0, 96)}` : ' · no accuracy recorded'}`;
+  document.getElementById('kpi-comms').textContent = sent.length && lastFiniteValue(sent) != null
+    ? formatBytes(lastFiniteValue(sent) + (lastFiniteValue(received) ?? 0))
+    : '—';
+  document.getElementById('kpi-comms-foot').textContent = sent.length
+    ? `Estimated cumulative payload · round ${rounds.at(-1) ?? '—'}`
+    : 'Communication metrics not recorded';
+
+  document.getElementById('accuracy-chart-sub').textContent =
+    `${selected.experiment} · ${selected.run_id || selected.status} · test accuracy by federated round`;
+  document.getElementById('loss-chart-sub').textContent =
+    `${selected.experiment} · evaluation loss per round`;
+  document.getElementById('comms-chart-sub').textContent =
+    `Estimated cumulative model payloads · ${selected.experiment}`;
+
+  const accuracyHasValues = accuracy.some(value => value != null && Number.isFinite(Number(value)));
+  const accuracyDatasets = accuracyHasValues
+    ? [{ values: accuracy, color: '#2F81F7' }]
+    : [];
+  const baselineLegend = document.getElementById('cc-baseline-legend');
+  if (baselineLegend) baselineLegend.hidden = !(accuracyHasValues && centralAccuracy != null);
+  if (accuracyHasValues && centralAccuracy != null) {
+    accuracyDatasets.push({
+      values: rounds.map(() => centralAccuracy),
+      color: '#8B949E',
+    });
+  }
+  const noMetricsMessage = selected.error
+    ? `${selected.status}: ${selected.error}`
+    : `No per-round metrics are available for ${selected.experiment} (${selected.status}).`;
+  renderLineSvg(
+    'chart-cc-acc',
+    rounds,
+    accuracyDatasets,
+    noMetricsMessage,
+    value => `${(value * 100).toFixed(0)}%`,
+  );
+  renderLineSvg(
+    'chart-cc-loss',
+    rounds,
+    [{ values: loss, color: '#D29922' }],
+    selected.error ? `${selected.status}: ${selected.error}` : `No evaluation loss is available for ${selected.experiment}.`,
+    value => value.toFixed(3),
+  );
+  const communication = sent.map((value, index) =>
+    value == null ? null : Number(value) + (Number(received[index]) || 0));
+  renderLineSvg(
+    'chart-cc-comms',
+    rounds,
+    [{ values: communication, color: '#A371F7' }],
+    `No communication metrics are available for ${selected.experiment}.`,
+    formatBytes,
+  );
+}
+
+document.getElementById('dashboard-run-select')?.addEventListener('change', event => {
+  selectedDashboardRunId = event.target.value || null;
+  renderSelectedDashboardRun();
+});
+
+function svgNode(name, attributes = {}, text = null) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', name);
+  for (const [key, value] of Object.entries(attributes)) {
+    node.setAttribute(key, String(value));
+  }
+  if (text != null) node.textContent = String(text);
+  return node;
+}
+
+function renderLineSvg(canvasId, labels, datasets, emptyMessage, formatY) {
+  const canvas = document.getElementById(canvasId);
+  const container = canvas?.parentElement;
+  if (!canvas || !container) return;
+  canvas.hidden = true;
+
+  let svg = container.querySelector(`svg[data-native-chart="${canvasId}"]`);
+  if (!svg) {
+    svg = svgNode('svg', {
+      'data-native-chart': canvasId,
+      viewBox: '0 0 640 300',
+      preserveAspectRatio: 'none',
+      role: 'img',
+    });
+    svg.style.cssText = 'width:100%;height:100%;';
+    container.appendChild(svg);
+  }
+  svg.replaceChildren();
+  const values = datasets.flatMap(dataset =>
+    dataset.values.filter(value => value != null && Number.isFinite(Number(value))).map(Number)
+  );
+  const addText = (value, x, y, anchor = 'middle') => {
+    svg.appendChild(svgNode('text', {
+      x, y, 'text-anchor': anchor, fill: '#8B949E', 'font-size': 10,
+    }, value));
+  };
+  if (!labels.length || !values.length) {
+    svg.setAttribute('aria-label', emptyMessage);
+    addText(emptyMessage, 320, 154);
+    return;
+  }
+
+  const minimum = Math.min(0, ...values);
+  const maximum = Math.max(...values);
+  const range = maximum - minimum || Math.max(Math.abs(maximum) * 0.1, 1);
+  const left = 54, right = 18, top = 18, bottom = 40;
+  const width = 640 - left - right;
+  const height = 300 - top - bottom;
+  svg.setAttribute('aria-label', 'Training metrics by round');
+
+  for (let step = 0; step <= 4; step++) {
+    const value = maximum - range * step / 4;
+    const y = top + height * step / 4;
+    svg.appendChild(svgNode('line', {
+      x1: left, x2: left + width, y1: y, y2: y, stroke: '#30363D',
+    }));
+    addText(formatY(value), left - 8, y + 3, 'end');
+  }
+
+  const xFor = index => left + (labels.length < 2 ? width / 2 : width * index / (labels.length - 1));
+  const yFor = value => top + height * (maximum - value) / range;
+  datasets.forEach(dataset => {
+    let segment = [];
+    const flush = () => {
+      if (!segment.length) return;
+      svg.appendChild(svgNode('path', {
+        d: segment.map((point, index) =>
+          `${index ? 'L' : 'M'} ${point.x} ${point.y}`).join(' '),
+        fill: 'none',
+        stroke: dataset.color,
+        'stroke-width': 2.5,
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+      }));
+      segment.forEach(point => {
+        svg.appendChild(svgNode('circle', {
+          cx: point.x, cy: point.y, r: 3,
+          fill: dataset.color, stroke: '#0D1117', 'stroke-width': 1,
+        }));
+      });
+      segment = [];
+    };
+    dataset.values.forEach((value, index) => {
+      const numeric = Number(value);
+      if (value == null || !Number.isFinite(numeric) || labels[index] == null) {
+        flush();
+        return;
+      }
+      segment.push({ x: xFor(index), y: yFor(numeric) });
+    });
+    flush();
+  });
+
+  const tickCount = Math.min(labels.length, 6);
+  for (let tick = 0; tick < tickCount; tick++) {
+    const index = Math.round(tick * (labels.length - 1) / Math.max(1, tickCount - 1));
+    addText(labels[index], xFor(index), top + height + 18);
+  }
+  addText('Round', left + width / 2, 292);
+}
+
+function renderPrivacySvg(points) {
+  const canvas = document.getElementById('chart-privacy');
+  const container = canvas?.parentElement;
+  if (!canvas || !container) return;
+  canvas.hidden = true;
+  let svg = container.querySelector('svg[data-native-chart="chart-privacy"]');
+  if (!svg) {
+    svg = svgNode('svg', {
+      'data-native-chart': 'chart-privacy',
+      viewBox: '0 0 640 360',
+      preserveAspectRatio: 'none',
+      role: 'img',
+    });
+    svg.style.cssText = 'width:100%;height:100%;';
+    container.appendChild(svg);
+  }
+  svg.replaceChildren();
+  const addText = (value, x, y, anchor = 'middle') => {
+    svg.appendChild(svgNode('text', {
+      x, y, 'text-anchor': anchor, fill: '#8B949E', 'font-size': 11,
+    }, value));
+  };
+  const left = 64, right = 24, top = 20, bottom = 52;
+  const width = 640 - left - right;
+  const height = 360 - top - bottom;
+  const usablePoints = points.filter(point =>
+    Number.isFinite(point.x) && point.x > 0 && Number.isFinite(point.y)
+  );
+  if (!usablePoints.length) {
+    const message = canvas.dataset.emptyMessage || 'Complete a DP experiment to see privacy versus accuracy';
+    svg.setAttribute('aria-label', message);
+    addText(message, 320, 184);
+    return;
+  }
+
+  const minX = Math.min(...usablePoints.map(point => point.x));
+  const maxX = Math.max(...usablePoints.map(point => point.x));
+  const xRange = maxX - minX || Math.max(maxX * 0.2, 0.5);
+  const xMin = Math.max(0, minX - xRange * 0.12);
+  const xMax = maxX + xRange * 0.12 || xMin + 1;
+  const yMin = Math.max(0, Math.min(...usablePoints.map(point => point.y)) - 0.08);
+  const yMax = Math.min(1, Math.max(...usablePoints.map(point => point.y)) + 0.08) || 1;
+  const yRange = yMax - yMin || 0.2;
+  svg.setAttribute('aria-label', 'Privacy budget epsilon versus measured test accuracy');
+
+  for (let step = 0; step <= 4; step++) {
+    const fraction = step / 4;
+    const y = top + height * fraction;
+    const accuracy = yMax - yRange * fraction;
+    svg.appendChild(svgNode('line', {
+      x1: left, x2: left + width, y1: y, y2: y, stroke: '#30363D',
+    }));
+    addText(`${(accuracy * 100).toFixed(0)}%`, left - 10, y + 4, 'end');
+    const epsilon = xMin + (xMax - xMin) * fraction;
+    addText(epsilon.toFixed(epsilon < 1 ? 2 : 1), left + width * fraction, top + height + 20);
+  }
+
+  const ordered = [...usablePoints].sort((a, b) => a.x - b.x);
+  const plotX = epsilon => left + width * (epsilon - xMin) / (xMax - xMin);
+  const plotY = accuracy => top + height * (yMax - accuracy) / yRange;
+  if (ordered.length > 1) {
+    svg.appendChild(svgNode('path', {
+      d: ordered.map((point, index) =>
+        `${index ? 'L' : 'M'} ${plotX(point.x)} ${plotY(point.y)}`).join(' '),
+      fill: 'none', stroke: '#A371F7', 'stroke-width': 2,
+    }));
+  }
+  ordered.forEach(point => {
+    const circle = svgNode('circle', {
+      cx: plotX(point.x), cy: plotY(point.y), r: 6,
+      fill: '#A371F7', stroke: '#0D1117', 'stroke-width': 2,
+    });
+    circle.appendChild(svgNode('title', {}, `ε ${point.x} · ${(point.y * 100).toFixed(2)}% accuracy`));
+    svg.appendChild(circle);
+  });
+  addText('Privacy budget ε', left + width / 2, 350);
+  const yLabel = svgNode('text', {
+    x: 16, y: top + height / 2, fill: '#8B949E', 'font-size': 11,
+    'text-anchor': 'middle', transform: `rotate(-90 16 ${top + height / 2})`,
+  }, 'Test accuracy');
+  svg.appendChild(yLabel);
+}
+
+async function refreshAll() {
+  try {
+    const response = await fetch(`${API}/api/dashboard`, { cache: 'no-store' });
+    if (!response.ok) throw new Error(`Dashboard request failed (${response.status})`);
+    const dashboard = await response.json();
+    const runs = Array.isArray(dashboard.runs) ? dashboard.runs : [];
+    const normalizedRuns = runs.map((run, index) => {
+      const result = run.result || {};
+      const metrics = Array.isArray(run.metrics) ? run.metrics : [];
+      const sourceHistory = result.history || {};
+      const rounds = Array.isArray(sourceHistory.round) && sourceHistory.round.length
+        ? sourceHistory.round
+        : metrics.map(metric => metric.round);
+      const history = { round: rounds };
+      for (const field of ['accuracy', 'loss', 'bytes_sent', 'bytes_received']) {
+        const sourceValues = Array.isArray(sourceHistory[field]) && sourceHistory[field].length
+          ? sourceHistory[field]
+          : metrics.map(metric => metric[field]);
+        history[field] = rounds.map((_, roundIndex) => sourceValues[roundIndex] ?? null);
+      }
+      return {
+        ...run,
+        result,
+        metrics,
+        history,
+        config: run.config || result.config || {},
+        final_accuracy: result.final_accuracy
+          ?? lastFiniteValue(history.accuracy)
+          ?? lastFiniteValue(metrics.map(metric => metric.accuracy)),
+        elapsed_seconds: result.elapsed_seconds ?? null,
+        _dashboard_key: String(run.run_id || `${run.experiment || 'run'}-${index}`),
+      };
+    });
+    normalizedRuns.sort((left, right) =>
+      (Date.parse(left.started_at || '') || 0) - (Date.parse(right.started_at || '') || 0));
+    dashboardRuns = normalizedRuns;
+    dashboardBaseline = dashboard.centralized_baseline || {};
+
+    const runSelect = document.getElementById('dashboard-run-select');
+    if (runSelect) {
+      runSelect.innerHTML = normalizedRuns.length
+        ? normalizedRuns.map(run =>
+          `<option value="${escapeDashboardHtml(run._dashboard_key)}">${escapeDashboardHtml(run.experiment || 'Experiment')} · ${escapeDashboardHtml(run.status || 'unknown')} · ${escapeDashboardHtml(run.run_id || '')}</option>`
+        ).join('')
+        : '<option value="">No runs available</option>';
+    }
+
+    const latestDp = [...normalizedRuns].reverse().find(run => run.config?.use_dp);
+    document.getElementById('kpi-eps').textContent = latestDp
+      ? `${latestDp.config.target_epsilon ?? '—'}`
+      : '—';
+    document.getElementById('kpi-eps-foot').textContent = latestDp
+      ? `Configured target · ${latestDp.status}` : 'No DP runs yet';
+
+    const completedCount = normalizedRuns.filter(run => run.status === 'completed').length;
+    const failedCount = normalizedRuns.filter(run => ['failed', 'interrupted'].includes(run.status)).length;
+    document.getElementById('kpi-orgs').textContent = normalizedRuns.length
+      ? `${completedCount} / ${normalizedRuns.length}`
+      : '—';
+    document.getElementById('kpi-orgs-foot').textContent =
+      `${failedCount} failed or interrupted · ${normalizedRuns.filter(run => ['running', 'queued'].includes(run.status)).length} active`;
+
+    renderSelectedDashboardRun();
+
+    const renderRunRows = (tbody, rows, emptyMessage, limit = Infinity) => {
+      if (!tbody) return;
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color: var(--fg-subtle);">${emptyMessage}</td></tr>`;
+        return;
+      }
+      const badgeClass = status => ({
+        completed: 'badge-success',
+        running: 'badge-accent',
+        queued: 'badge-accent',
+        failed: 'badge-danger',
+        interrupted: 'badge-warning',
+      }[status] || '');
+      tbody.innerHTML = [...rows].reverse().slice(0, limit).map(run => {
+        const status = run.status || 'unknown';
+        const accuracy = run.final_accuracy;
+        const duration = run.elapsed_seconds;
+        const runLabel = escapeDashboardHtml(run.run_id || run.experiment || 'Run');
+        const title = run.error ? ` title="${escapeDashboardHtml(run.error)}"` : '';
+        const statusLabel = escapeDashboardHtml(status);
+        const partition = escapeDashboardHtml(run.config?.partition_type ?? '—');
+        const detail = run.error
+          ? `${escapeDashboardHtml(run.error).slice(0, 110)}${run.error.length > 110 ? '…' : ''}`
+          : '—';
+        return `<tr${title}>
+          <td class="strong mono">${runLabel}</td>
+          <td><span class="badge ${badgeClass(status)}"><span class="dot"></span>${statusLabel}</span></td>
+          <td class="num">${run.config?.num_clients ?? '—'}</td>
+          <td>${partition}</td>
+          <td>${run.config?.use_dp ? `ε=${run.config.target_epsilon ?? '—'}` : '—'}</td>
+          <td class="num strong">${accuracy != null ? `${(accuracy * 100).toFixed(2)}%` : '—'}</td>
+          <td class="num">${duration != null ? `${Math.round(duration)}s` : '—'}</td>
+          <td style="max-width:280px; white-space:normal; color:var(--fg-muted)">${detail}</td>
+        </tr>`;
+      }).join('');
+    };
+
+    renderRunRows(
+      document.getElementById('recent-runs-body'),
+      normalizedRuns,
+      'No runs recorded yet — start one in Live Training.',
+      6,
+    );
+    renderRunRows(
+      document.getElementById('experiments-body'),
+      normalizedRuns,
+      'No experiment runs recorded yet.',
+    );
+    document.getElementById('nav-exp-count').textContent =
+      normalizedRuns.length ? String(normalizedRuns.length) : '—';
+
+    const feed = document.getElementById('activity-list');
+    const events = [...normalizedRuns].reverse().slice(0, 6);
+    if (events.length === 0) {
+      feed.innerHTML = `<div class="activity-item"><span class="activity-dot info"></span><div class="activity-body"><div class="activity-text">No activity yet</div><div class="activity-meta">Start a run to populate</div></div></div>`;
+    } else {
+      feed.innerHTML = events.map(run => `
+        <div class="activity-item">
+          <span class="activity-dot ${run.status === 'completed' ? 'ok' : run.status === 'failed' ? 'warn' : 'info'}"></span>
+          <div class="activity-body">
+            <div class="activity-text">Run <strong class="mono">${escapeDashboardHtml(run.experiment || 'Experiment')}</strong> ${escapeDashboardHtml(run.status || 'unknown')}</div>
+            <div class="activity-meta">${run.final_accuracy != null
+              ? `final accuracy ${(run.final_accuracy * 100).toFixed(2)}%`
+              : escapeDashboardHtml(run.error || run.run_id || 'Waiting for metrics')}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    refreshPrivacyFromResults(normalizedRuns);
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+/* ============================================================
+   TOPOLOGY
+   ============================================================ */
+const SVG_NS = 'http://www.w3.org/2000/svg';
+let topoState = { clients: [], paths: [], server: null, count: 5 };
+
+function initTopology() {
+  window._topoReady = true;
+  buildTopology(5);
+}
+
+function buildTopology(n) {
+  const svg = document.getElementById('topology-svg');
+  const wrap = document.getElementById('topology-wrap');
+  if (!svg || !wrap) return;
+  const W = wrap.clientWidth || 800;
+  const H = wrap.clientHeight || 480;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = '';
+  topoState.clients = [];
+  topoState.paths = [];
+
+  const cx = W / 2, cy = H / 2;
+  const sW = 148, sH = 76;
+  const rx = Math.min(W * 0.36, 320);
+  const ry = Math.min(H * 0.34, 180);
+  const cW = 100, cH = 52;
+
+  const positions = [];
+  for (let i = 0; i < n; i++) {
+    const angle = (i / n) * Math.PI * 2 - Math.PI / 2;
+    positions.push({ x: cx + rx * Math.cos(angle), y: cy + ry * Math.sin(angle), angle });
+  }
+
+  positions.forEach((pos, i) => {
+    const dx = cx - pos.x, dy = cy - pos.y;
+    const len = Math.sqrt(dx * dx + dy * dy);
+    const ux = dx / len, uy = dy / len;
+    const exitX = pos.x + ux * (cW / 2 * Math.abs(ux) + cH / 2 * Math.abs(uy));
+    const exitY = pos.y + uy * (cW / 2 * Math.abs(ux) + cH / 2 * Math.abs(uy));
+    const enterX = cx - ux * (sW / 2 * Math.abs(ux) + sH / 2 * Math.abs(uy));
+    const enterY = cy - uy * (sW / 2 * Math.abs(ux) + sH / 2 * Math.abs(uy));
+    const midX = (exitX + enterX) / 2 - uy * 8;
+    const midY = (exitY + enterY) / 2 + ux * 8;
+    const d = `M ${exitX} ${exitY} Q ${midX} ${midY} ${enterX} ${enterY}`;
+
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', d);
+    path.setAttribute('class', 'topo-path');
+    path.dataset.index = i;
+    svg.appendChild(path);
+    topoState.paths.push({ el: path, d, exitX, exitY, enterX, enterY });
+  });
+
+  const serverG = document.createElementNS(SVG_NS, 'g');
+  serverG.setAttribute('class', 'topo-server');
+  const sRect = document.createElementNS(SVG_NS, 'rect');
+  sRect.setAttribute('class', 'topo-server-rect');
+  sRect.setAttribute('x', cx - sW / 2); sRect.setAttribute('y', cy - sH / 2);
+  sRect.setAttribute('width', sW); sRect.setAttribute('height', sH); sRect.setAttribute('rx', 10);
+  serverG.appendChild(sRect);
+  const sLabel = document.createElementNS(SVG_NS, 'text');
+  sLabel.setAttribute('class', 'topo-server-label');
+  sLabel.setAttribute('x', cx); sLabel.setAttribute('y', cy - 4);
+  sLabel.textContent = 'Aggregation Server';
+  serverG.appendChild(sLabel);
+  const sMeta = document.createElementNS(SVG_NS, 'text');
+  sMeta.setAttribute('class', 'topo-server-meta');
+  sMeta.setAttribute('x', cx); sMeta.setAttribute('y', cy + 14);
+  sMeta.textContent = 'FedAvg · TLS 1.3';
+  serverG.appendChild(sMeta);
+  svg.appendChild(serverG);
+  topoState.server = serverG;
+
+  positions.forEach((pos, i) => {
+    const g = document.createElementNS(SVG_NS, 'g');
+    g.setAttribute('class', 'topo-client topo-node');
+
+    const rect = document.createElementNS(SVG_NS, 'rect');
+    rect.setAttribute('class', 'topo-client-rect');
+    rect.setAttribute('x', pos.x - cW / 2); rect.setAttribute('y', pos.y - cH / 2);
+    rect.setAttribute('width', cW); rect.setAttribute('height', cH); rect.setAttribute('rx', 8);
+    g.appendChild(rect);
+
+    const label = document.createElementNS(SVG_NS, 'text');
+    label.setAttribute('class', 'topo-client-label');
+    label.setAttribute('x', pos.x); label.setAttribute('y', pos.y - 4);
+    label.setAttribute('text-anchor', 'middle');
+    label.textContent = `org-${String(i + 1).padStart(2, '0')}`;
+    g.appendChild(label);
+
+    const meta = document.createElementNS(SVG_NS, 'text');
+    meta.setAttribute('class', 'topo-client-meta');
+    meta.setAttribute('x', pos.x); meta.setAttribute('y', pos.y + 12);
+    meta.setAttribute('text-anchor', 'middle');
+    meta.textContent = 'Amazon ABO';
+    g.appendChild(meta);
+
+    svg.appendChild(g);
+    topoState.clients.push(g);
+  });
+}
+
+function firePacket(idx, dir = 'up') {
+  const svg = document.getElementById('topology-svg');
+  const path = topoState.paths[idx];
+  if (!path || !svg) return;
+  const packet = document.createElementNS(SVG_NS, 'circle');
+  packet.setAttribute('r', 3);
+  packet.setAttribute('class', dir === 'up' ? 'packet' : 'packet return');
+  const motion = document.createElementNS(SVG_NS, 'animateMotion');
+  motion.setAttribute('dur', dir === 'up' ? '0.9s' : '0.7s');
+  motion.setAttribute('fill', 'freeze');
+  motion.setAttribute('path', dir === 'up' ? path.d :
+    `M ${path.enterX} ${path.enterY} Q ${(path.exitX + path.enterX) / 2} ${(path.exitY + path.enterY) / 2} ${path.exitX} ${path.exitY}`);
+  packet.appendChild(motion);
+  svg.appendChild(packet);
+  setTimeout(() => packet.remove(), dir === 'up' ? 950 : 750);
+}
+
+/* ============================================================
+   LIVE TRAINING — real backend polling
+   ============================================================ */
+let chartLive = null;
+let activeRunId = null;
+let pollHandle = null;
+let lastRoundSeen = 0;
+let runStartTs = null;
+
+function initLiveChart() {
+  chartLive = { rounds: [], accuracy: [] };
+  renderLineSvg(
+    'chart-live-acc',
+    chartLive.rounds,
+    [{ values: chartLive.accuracy, color: '#2F81F7' }],
+    'Waiting for round accuracy metrics',
+    value => `${(value * 100).toFixed(0)}%`,
+  );
+}
+
+function formatBytes(bytes) {
+  if (bytes < 1024) return bytes.toFixed(0) + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  if (bytes < 1024 * 1024 * 1024) return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+  return (bytes / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+}
+
+function formatDuration(seconds) {
+  const m = Math.floor(seconds / 60);
+  const s = Math.floor(seconds % 60);
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function logEvent(text, level = 'info') {
+  const log = document.getElementById('event-log');
+  const now = new Date();
+  const ts = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+  const row = document.createElement('div');
+  row.className = 'event-row';
+  row.innerHTML = `<span class="t">${ts}</span><span class="lvl ${level}">${level === 'ok' ? '✓' : level === 'warn' ? '!' : '·'}</span><span class="msg">${text}</span>`;
+  log.insertBefore(row, log.firstChild);
+  while (log.children.length > 100) log.removeChild(log.lastChild);
+  document.getElementById('log-count').textContent = `${log.children.length} events`;
+}
+
+function setBadge(id, text, kind) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = `<span class="dot"></span>${text}`;
+  el.className = `badge${kind ? ' badge-' + kind : ''}`;
+}
+
+async function startRun() {
+  if (activeRunId) { showToast('A run is already in progress', 'warn'); return; }
+
+  const experiment = document.getElementById('cfg-experiment').value;
+  const rounds = parseInt(document.getElementById('cfg-rounds').value);
+  const eps = document.getElementById('cfg-eps').value;
+
+  const payload = { experiment, num_rounds: rounds };
+  if (eps) payload.target_epsilon = parseFloat(eps);
+  if (eps) payload.use_dp = true;
+
+  document.getElementById('event-log').innerHTML = '';
+  logEvent(`Starting <strong>${experiment}</strong> · ${rounds} rounds`, 'info');
+  setBadge('run-status-badge', 'Starting', 'accent');
+  document.getElementById('btn-run').disabled = true;
+  document.getElementById('btn-run').innerHTML = 'Running…';
+
+  try {
+    const r = await fetch(`${API}/api/experiments/start`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'failed');
+    activeRunId = j.run_id;
+    runStartTs = Date.now();
+    lastRoundSeen = 0;
+    initLiveChart();
+    buildTopology(5); // will be updated if backend reports more
+    logEvent(`Backend accepted run · id <strong>${activeRunId}</strong>`, 'ok');
+    setBadge('run-status-badge', 'Running', 'accent');
+    pollHandle = setInterval(pollRun, 2000);
+  } catch (e) {
+    console.error(e);
+    logEvent(`Failed to start: ${e.message}`, 'warn');
+    setBadge('run-status-badge', 'Failed', 'danger');
+    document.getElementById('btn-run').disabled = false;
+    document.getElementById('btn-run').innerHTML = 'Start Run';
+    showToast('Failed to start run', 'warn');
+  }
+}
+
+async function pollRun() {
+  if (!activeRunId) return;
+  try {
+    const r = await fetch(`${API}/api/experiments/${activeRunId}/status`);
+    if (!r.ok) return;
+    const j = await r.json();
+    const metrics = j.metrics || [];
+    const runConfig = j.config || {};
+    document.getElementById('run-clients').textContent = runConfig.num_clients ?? '—';
+    document.getElementById('run-partition').textContent = runConfig.partition_type ?? '—';
+    document.getElementById('run-dp').textContent = runConfig.use_dp
+      ? `Enabled · target ε ${runConfig.target_epsilon ?? '—'}`
+      : 'Disabled';
+    document.getElementById('m-eps').textContent =
+      runConfig.use_dp ? runConfig.target_epsilon ?? '—' : '—';
+    if (runConfig.num_clients && topoState.clients.length !== runConfig.num_clients) {
+      buildTopology(runConfig.num_clients);
+    }
+
+    // Push new rounds to UI
+    for (const m of metrics) {
+      if (m.round <= lastRoundSeen) continue;
+      lastRoundSeen = m.round;
+      // light up the topology
+      const n = topoState.clients.length;
+      const stagger = Math.max(20, 200 / Math.max(n, 1));
+      for (let i = 0; i < n; i++) {
+        setTimeout(() => {
+          topoState.clients[i]?.classList.add('active');
+          topoState.paths[i]?.el.classList.add('active');
+          firePacket(i, 'up');
+          setTimeout(() => {
+            topoState.clients[i]?.classList.remove('active');
+            topoState.clients[i]?.classList.add('complete');
+            topoState.paths[i]?.el.classList.remove('active');
+            firePacket(i, 'down');
+          }, 400);
+        }, i * stagger);
+      }
+      if (topoState.server) {
+        setTimeout(() => topoState.server.classList.add('active'), n * stagger + 100);
+        setTimeout(() => topoState.server.classList.remove('active'), n * stagger + 600);
+      }
+
+      // metrics
+      document.getElementById('run-round').textContent = m.round;
+      document.getElementById('run-round-sub').textContent = `Round ${m.round}`;
+      document.getElementById('run-progress').style.width = `${(m.round / (j.override?.num_rounds || 20)) * 100}%`;
+
+      const elapsedSec = (Date.now() - runStartTs) / 1000;
+      document.getElementById('run-elapsed').textContent = formatDuration(elapsedSec);
+      document.getElementById('m-acc').textContent = m.accuracy != null ? (m.accuracy * 100).toFixed(2) + '%' : '—';
+      document.getElementById('m-loss').textContent = m.loss != null ? m.loss.toFixed(3) : '—';
+      document.getElementById('m-active').textContent = m.num_clients ?? '—';
+      document.getElementById('comm-cumulative').textContent = formatBytes(m.bytes_sent || 0);
+
+      if (chartLive && m.accuracy != null) {
+        chartLive.rounds.push(m.round);
+        chartLive.accuracy.push(m.accuracy);
+        renderLineSvg(
+          'chart-live-acc',
+          chartLive.rounds,
+          [{ values: chartLive.accuracy, color: '#2F81F7' }],
+          'Waiting for round accuracy metrics',
+          value => `${(value * 100).toFixed(0)}%`,
+        );
+      }
+      logEvent(`Round ${m.round} · acc ${m.accuracy != null ? (m.accuracy * 100).toFixed(2) + '%' : '—'}`, 'ok');
+    }
+
+    // status transitions
+    if (j.status === 'completed') {
+      stopPolling();
+      setBadge('run-status-badge', 'Completed', 'success');
+      logEvent(`Run completed`, 'ok');
+      showToast('Run completed', 'success');
+      refreshAll();
+    } else if (j.status === 'failed') {
+      stopPolling();
+      setBadge('run-status-badge', 'Failed', 'danger');
+      logEvent(`Run failed: ${j.error || 'unknown'}`, 'warn');
+      showToast('Run failed', 'warn');
+      refreshAll();
+    }
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function stopPolling() {
+  if (pollHandle) { clearInterval(pollHandle); pollHandle = null; }
+  activeRunId = null;
+  document.getElementById('btn-run').disabled = false;
+  document.getElementById('btn-run').innerHTML =
+    '<svg viewBox="0 0 16 16" fill="none"><path d="M4 3l9 5-9 5V3z" fill="currentColor"/></svg> Start Run';
+}
+
+function resetRun() {
+  stopPolling();
+  document.getElementById('run-round').textContent = '0';
+  document.getElementById('run-round-sub').textContent = '—';
+  document.getElementById('run-progress').style.width = '0%';
+  document.getElementById('run-elapsed').textContent = '00:00';
+  document.getElementById('m-acc').textContent = '—';
+  document.getElementById('m-loss').textContent = '—';
+  document.getElementById('m-eps').textContent = '—';
+  document.getElementById('m-active').textContent = '—';
+  document.getElementById('comm-cumulative').textContent = '0 B';
+  document.getElementById('event-log').innerHTML = '<div class="event-row"><span class="t">—</span><span class="lvl info">·</span><span class="msg">Awaiting run start</span></div>';
+  document.getElementById('log-count').textContent = '0 events';
+  setBadge('run-status-badge', 'Idle', '');
+  buildTopology(5);
+  initLiveChart();
+}
+
+/* ============================================================
+   PRIVACY — ε explorer + live DP runs
+   ============================================================ */
+window._privacyReady = false;
+
+function initPrivacyView() {
+  window._privacyReady = true;
+  renderPrivacySvg(privacyRuns);
+
+  const slider = document.getElementById('eps-slider');
+  const update = () => {
+    const eps = parseFloat(slider.value);
+    const loss = 0.075 * Math.exp(-eps / 0.9) + 0.004;
+    document.getElementById('eps-val').textContent = eps.toFixed(1);
+    document.getElementById('eps-loss').textContent = '−' + (loss * 100).toFixed(2) + ' pp (est.)';
+    const level = document.getElementById('eps-level');
+    if (eps <= 1) { level.textContent = 'Strong'; level.style.color = 'var(--success)'; }
+    else if (eps <= 3) { level.textContent = 'Balanced'; level.style.color = 'var(--accent)'; }
+    else if (eps <= 6) { level.textContent = 'Moderate'; level.style.color = 'var(--warning)'; }
+    else { level.textContent = 'Weak'; level.style.color = 'var(--danger)'; }
+  };
+  slider.addEventListener('input', update);
+  update();
+
+  document.getElementById('btn-run-eps').addEventListener('click', () => {
+    const eps = parseFloat(slider.value);
+    goTo('training');
+    document.getElementById('cfg-experiment').value = 'E4_dp_eps_1.0';
+    document.getElementById('cfg-eps').value = eps;
+    showToast(`Configured for ε = ${eps} — click Start Run`, 'info');
+  });
+}
+
+function refreshPrivacyFromResults(data) {
+  const pts = [];
+  const dpRuns = data.filter(run => run.config?.use_dp);
+  for (const run of data) {
+    if (!run.config?.use_dp) continue;
+    const eps = run.config?.target_epsilon;
+    const acc = run.final_accuracy;
+    if (run.status === 'completed' && eps != null && acc != null) {
+      pts.push({ x: Number(eps), y: Number(acc) });
+    }
+  }
+  pts.sort((a, b) => a.x - b.x);
+  privacyRuns = pts;
+  const badge = document.getElementById('privacy-data-badge');
+  if (badge) {
+    const state = pts.length
+      ? `${pts.length} completed DP result${pts.length === 1 ? '' : 's'}`
+      : dpRuns.length ? 'DP runs have no accuracy data' : 'No DP runs yet';
+    badge.innerHTML = `<span class="dot"></span>${state}`;
+    badge.className = `badge${pts.length ? ' badge-success' : dpRuns.length ? ' badge-warning' : ''}`;
+  }
+  const chart = document.getElementById('chart-privacy');
+  if (chart) {
+    chart.dataset.emptyMessage = dpRuns.length
+      ? 'DP runs are recorded, but none has completed accuracy metrics. Check failed run details.'
+      : 'Complete a DP experiment to see privacy versus accuracy';
+  }
+  const tbody = document.getElementById('privacy-runs-body');
+  if (tbody) {
+    if (!dpRuns.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color: var(--fg-subtle);">No DP runs recorded yet.</td></tr>';
+    } else {
+      const escape = value => String(value).replace(/[&"<>']/g, char => ({
+        '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;', "'": '&#39;',
+      }[char]));
+      tbody.innerHTML = [...dpRuns].reverse().map(run => {
+        const accuracy = run.final_accuracy;
+        const rounds = run.history?.accuracy?.length
+          ?? run.metrics.filter(metric => metric.accuracy != null).length;
+        const detail = run.error
+          ? `${escape(run.error).slice(0, 110)}${run.error.length > 110 ? '…' : ''}`
+          : '—';
+        return `<tr title="${escape(run.error || '')}">
+          <td class="strong mono">${escape(run.run_id || run.experiment)}</td>
+          <td>${escape(run.status || 'unknown')}</td>
+          <td class="num">${run.config.target_epsilon ?? '—'}</td>
+          <td class="num strong">${accuracy != null ? `${(accuracy * 100).toFixed(2)}%` : '—'}</td>
+          <td class="num">${rounds}</td>
+          <td style="max-width:280px; white-space:normal; color:var(--fg-muted)">${detail}</td>
+        </tr>`;
+      }).join('');
+    }
+  }
+  renderPrivacySvg(privacyRuns);
+}
+
+/* ============================================================
+   VALUE MODEL
+   ============================================================ */
+function initValueModel() {
+  const nav = document.getElementById('bm-nav');
+  if (!nav || nav.dataset.wired) return;
+  nav.dataset.wired = '1';
+  nav.querySelectorAll('.bm-nav-item').forEach(btn => {
+    btn.addEventListener('click', () => {
+      nav.querySelectorAll('.bm-nav-item').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const target = btn.dataset.bm;
+      document.querySelectorAll('.bm-panel').forEach(p => p.classList.toggle('active', p.dataset.panel === target));
+      if (target === 'taxonomy' && !window._positioningChart) requestAnimationFrame(initPositioningChart);
+      if (target === 'economics' && !window._shareChart) requestAnimationFrame(initShareChart);
+    });
+  });
+}
+
+function initPositioningChart() {
+  if (window._positioningChart) return;
+  const canvas = document.getElementById('chart-positioning');
+  if (!canvas) return;
+  window._positioningChart = true;
+  canvas.hidden = true;
+  const container = canvas.parentElement;
+  let svg = container.querySelector('svg[data-native-chart="chart-positioning"]');
+  if (!svg) {
+    svg = svgNode('svg', {
+      'data-native-chart': 'chart-positioning',
+      viewBox: '0 0 640 360',
+      preserveAspectRatio: 'none',
+      role: 'img',
+    });
+    svg.style.cssText = 'width:100%;height:100%;';
+    container.appendChild(svg);
+  }
+  svg.replaceChildren();
+  const left = 52, right = 20, top = 20, bottom = 76;
+  const width = 640 - left - right, height = 360 - top - bottom;
+  const labels = [
+    { name: 'FedAnalytics artifact', x: 3.5, y: 8.5, color: '#2F81F7' },
+    { name: 'Centralized SaaS', x: 9, y: 3.5, color: '#F85149' },
+    { name: 'On-prem analytics', x: 2, y: 9, color: '#3FB950' },
+    { name: 'Public marketplace', x: 9.5, y: 2, color: '#D29922' },
+    { name: 'Data cooperative', x: 5.5, y: 7, color: '#A371F7' },
+  ];
+  for (let tick = 0; tick <= 10; tick += 2) {
+    const x = left + width * tick / 10;
+    const y = top + height * (1 - tick / 10);
+    svg.appendChild(svgNode('line', {
+      x1: x, x2: x, y1: top, y2: top + height, stroke: '#30363D',
+    }));
+    svg.appendChild(svgNode('line', {
+      x1: left, x2: left + width, y1: y, y2: y, stroke: '#30363D',
+    }));
+    svg.appendChild(svgNode('text', {
+      x, y: top + height + 18, 'text-anchor': 'middle', fill: '#8B949E', 'font-size': 10,
+    }, tick));
+    svg.appendChild(svgNode('text', {
+      x: left - 10, y: y + 3, 'text-anchor': 'end', fill: '#8B949E', 'font-size': 10,
+    }, tick));
+  }
+  labels.forEach(point => {
+    const circle = svgNode('circle', {
+      cx: left + width * point.x / 10,
+      cy: top + height * (1 - point.y / 10),
+      r: 7,
+      fill: point.color,
+    });
+    circle.appendChild(svgNode('title', {}, point.name));
+    svg.appendChild(circle);
+  });
+  svg.appendChild(svgNode('text', {
+    x: left + width / 2, y: 292, 'text-anchor': 'middle', fill: '#8B949E', 'font-size': 11,
+  }, 'Data openness'));
+  svg.appendChild(svgNode('text', {
+    x: 15, y: top + height / 2, 'text-anchor': 'middle', fill: '#8B949E', 'font-size': 11,
+    transform: `rotate(-90 15 ${top + height / 2})`,
+  }, 'Privacy strength'));
+  labels.forEach((point, index) => {
+    const x = left + (index % 3) * 205;
+    const y = 326 + Math.floor(index / 3) * 18;
+    svg.appendChild(svgNode('circle', { cx: x, cy: y - 4, r: 4, fill: point.color }));
+    svg.appendChild(svgNode('text', {
+      x: x + 9, y, fill: '#8B949E', 'font-size': 10,
+    }, point.name));
+  });
+}
+
+const SHARE_DEFAULTS = { pool: 448800, share: 22, alpha: 1.4, orgs: 12 };
+
+function computeShapleyWeights(n, alpha) {
+  const base = [];
+  for (let i = 0; i < n; i++) base.push(Math.pow(Math.random(), 1.8) + 0.15);
+  const sum = base.reduce((a, b) => a + b, 0);
+  const normalized = base.map(v => v / sum);
+  const powered = normalized.map(v => Math.pow(v, alpha));
+  const pSum = powered.reduce((a, b) => a + b, 0);
+  return powered.map(v => v / pSum).sort((a, b) => b - a);
+}
+
+function computeGini(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const n = sorted.length;
+  const sum = sorted.reduce((a, b) => a + b, 0);
+  if (sum === 0) return 0;
+  let g = 0;
+  sorted.forEach((v, i) => { g += (2 * (i + 1) - n - 1) * v; });
+  return g / (n * sum);
+}
+
+function updateShareChart() {
+  const pool = parseFloat(document.getElementById('s-pool').value);
+  const sharePct = parseFloat(document.getElementById('s-share').value);
+  const alpha = parseFloat(document.getElementById('s-alpha').value);
+  const orgs = parseInt(document.getElementById('s-orgs').value);
+  const weights = computeShapleyWeights(orgs, alpha);
+  const dist = weights.map(w => (pool * (sharePct / 100)) * w);
+  const platform = pool * (1 - sharePct / 100);
+  const avg = dist.reduce((a, b) => a + b, 0) / orgs;
+  const top = (dist[0] / (pool * (sharePct / 100))) * 100;
+  const gini = computeGini(dist);
+
+  document.getElementById('k-platform').textContent = '€' + Math.round(platform).toLocaleString();
+  document.getElementById('k-avg').textContent = '€' + Math.round(avg).toLocaleString();
+  document.getElementById('k-top').textContent = top.toFixed(1) + '%';
+  document.getElementById('k-gini').textContent = gini.toFixed(2);
+  const ge = document.getElementById('k-gini');
+  if (gini > 0.30) ge.style.color = 'var(--danger)';
+  else if (gini > 0.22) ge.style.color = 'var(--warning)';
+  else ge.style.color = 'var(--success)';
+
+  renderShareSvg(dist);
+}
+
+function renderShareSvg(values) {
+  const canvas = document.getElementById('chart-share');
+  const container = canvas?.parentElement;
+  if (!canvas || !container) return;
+  canvas.hidden = true;
+  let svg = container.querySelector('svg[data-native-chart="chart-share"]');
+  if (!svg) {
+    svg = svgNode('svg', {
+      'data-native-chart': 'chart-share',
+      viewBox: '0 0 640 300',
+      preserveAspectRatio: 'none',
+      role: 'img',
+    });
+    svg.style.cssText = 'width:100%;height:100%;';
+    container.appendChild(svg);
+  }
+  svg.replaceChildren();
+  svg.setAttribute('aria-label', 'Illustrative participant revenue share');
+  const left = 62, right = 16, top = 16, bottom = 42;
+  const width = 640 - left - right, height = 300 - top - bottom;
+  const maxValue = Math.max(...values, 1) * 1.15;
+  for (let tick = 0; tick <= 4; tick++) {
+    const value = maxValue * tick / 4;
+    const y = top + height * (1 - tick / 4);
+    svg.appendChild(svgNode('line', {
+      x1: left, x2: left + width, y1: y, y2: y, stroke: '#30363D',
+    }));
+    svg.appendChild(svgNode('text', {
+      x: left - 8, y: y + 3, 'text-anchor': 'end', fill: '#8B949E', 'font-size': 10,
+    }, `€${(value / 1000).toFixed(0)}k`));
+  }
+  const slot = width / values.length;
+  values.forEach((value, index) => {
+    const barWidth = Math.min(32, slot * 0.68);
+    const barHeight = height * value / maxValue;
+    const x = left + slot * index + (slot - barWidth) / 2;
+    const rect = svgNode('rect', {
+      x, y: top + height - barHeight, width: barWidth, height: barHeight,
+      rx: 3, fill: index < 3 ? '#2F81F7' : index < 8 ? 'rgba(47,129,247,0.75)' : 'rgba(47,129,247,0.5)',
+    });
+    rect.appendChild(svgNode('title', {}, `org-${String(index + 1).padStart(2, '0')}: €${Math.round(value).toLocaleString()}`));
+    svg.appendChild(rect);
+    svg.appendChild(svgNode('text', {
+      x: x + barWidth / 2, y: top + height + 16,
+      'text-anchor': 'middle', fill: '#8B949E', 'font-size': 8,
+    }, `org-${index + 1}`));
+  });
+}
+
+function initShareChart() {
+  if (window._shareChart) return;
+  window._shareChart = true;
+  const canvas = document.getElementById('chart-share');
+  if (!canvas) return;
+  const wire = (id, label, fmt) => {
+    const el = document.getElementById(id);
+    const lbl = document.getElementById(label);
+    el.addEventListener('input', () => { lbl.textContent = fmt(el.value); updateShareChart(); });
+  };
+  wire('s-pool', 'v-pool', v => '€' + parseInt(v).toLocaleString());
+  wire('s-share', 'v-share', v => parseFloat(v).toFixed(1) + '%');
+  wire('s-alpha', 'v-alpha', v => parseFloat(v).toFixed(1));
+  wire('s-orgs', 'v-orgs', v => v);
+  document.getElementById('reset-calc').addEventListener('click', () => {
+    document.getElementById('s-pool').value = SHARE_DEFAULTS.pool;
+    document.getElementById('s-share').value = SHARE_DEFAULTS.share;
+    document.getElementById('s-alpha').value = SHARE_DEFAULTS.alpha;
+    document.getElementById('s-orgs').value = SHARE_DEFAULTS.orgs;
+    document.getElementById('v-pool').textContent = '€' + SHARE_DEFAULTS.pool.toLocaleString();
+    document.getElementById('v-share').textContent = SHARE_DEFAULTS.share.toFixed(1) + '%';
+    document.getElementById('v-alpha').textContent = SHARE_DEFAULTS.alpha.toFixed(1);
+    document.getElementById('v-orgs').textContent = SHARE_DEFAULTS.orgs;
+    updateShareChart();
+  });
+  updateShareChart();
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('btn-run').addEventListener('click', startRun);
+  document.getElementById('btn-reset').addEventListener('click', resetRun);
+
+  checkHealth();
+  refreshAll();
+
+  // poll KPIs every 10 seconds
+  setInterval(checkHealth, 10000);
+  setInterval(refreshAll, 15000);
+
+  let rt;
+  window.addEventListener('resize', () => {
+    clearTimeout(rt);
+    rt = setTimeout(() => {
+      if (document.getElementById('view-training').classList.contains('active') && !activeRunId) {
+        buildTopology(5);
+      }
+    }, 200);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (!e.metaKey && !e.ctrlKey && !e.target.matches('input, select, textarea')) {
+      const views = ['command', 'training', 'experiments', 'privacy', 'value'];
+      const idx = parseInt(e.key) - 1;
+      if (idx >= 0 && idx < views.length) goTo(views[idx]);
+    }
+  });
+
+  setTimeout(() => showToast('FedAnalytics connected to backend', 'success', 2800), 800);
+});
+</script>
+
+</body>
+</html>

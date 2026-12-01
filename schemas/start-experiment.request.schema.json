@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FedAnalytics Start Experiment Request",
+  "type": "object",
+  "required": ["experiment", "num_rounds"],
+  "properties": {
+    "experiment": {"type": "string", "enum": ["E1_iid_baseline", "E2_non_iid", "E3_scale_5", "E3_scale_10", "E3_scale_20", "E4_dp_eps_0.5", "E4_dp_eps_1.0", "E4_dp_eps_2.0", "E4_dp_eps_4.0", "E4_dp_eps_8.0", "E5_comms_E1", "E5_comms_E2", "E5_comms_E5"]},
+    "num_rounds": {"type": "integer", "minimum": 1, "maximum": 500},
+    "target_epsilon": {"type": "number", "minimum": 0.1, "maximum": 20},
+    "use_dp": {"type": "boolean"},
+    "seed": {"type": "integer", "minimum": 0},
+    "num_clients": {"type": "integer", "minimum": 2, "maximum": 20},
+    "client_fraction": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+    "local_epochs": {"type": "integer", "minimum": 1, "maximum": 20},
+    "partition_type": {"type": "string", "enum": ["iid", "dirichlet"]},
+    "dirichlet_alpha": {"type": "number", "exclusiveMinimum": 0}
+  },
+  "additionalProperties": false
+}
